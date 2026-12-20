@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const read = p => readFileSync(join(src, p), 'utf8');
@@ -19,7 +19,7 @@ test('every element id used by app.js / popup.js exists in its page', () => {
 test('every named import in app.js / popup.js is exported by its module', async () => {
   const app = read('js/app.js') + read('js/popup.js');
   for (const [, names, mod] of app.matchAll(/import \{([^}]+)\} from '\.\/([^']+)'/g)) {
-    const m = await import(join(src, 'js', mod));
+    const m = await import(pathToFileURL(join(src, 'js', mod)));
     for (const n of names.split(',').map(s => s.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(n in m, `${mod} has no export ${n}`);
   }
 });

@@ -52,6 +52,13 @@ test('package versions map to valid manifest versions (pre-release tags too)', (
   assert.deepEqual(manifestVersion('1.0.0'), { version: '1.0.0' });
   assert.deepEqual(manifestVersion('1.0.0-1'), { version: '1.0.0.1', name: '1.0.0-1' });
   assert.deepEqual(manifestVersion('1.0.0-lts'), { version: '1.0.0', name: '1.0.0-lts' });
-  assert.deepEqual(manifestVersion('2.1.0-lts.3'), { version: '2.1.0.3', name: '2.1.0-lts.3' });
-  assert.throws(() => manifestVersion('v1.0'));
+  assert.deepEqual(manifestVersion('1.2.3'), { version: '1.2.3' });
+  assert.deepEqual(manifestVersion('1.2.3-4'), { version: '1.2.3.4', name: '1.2.3-4' });
+  assert.deepEqual(manifestVersion('1.2.3-lts'), { version: '1.2.3', name: '1.2.3-lts' });
+  assert.deepEqual(manifestVersion('1.2.3-lts.2'), { version: '1.2.3.2', name: '1.2.3-lts.2' });
+  assert.deepEqual(manifestVersion('2.0.0-beta.2'), { version: '2.0.0.2', name: '2.0.0-beta.2' });
+  assert.deepEqual(manifestVersion('65535.0.0-65535'), { version: '65535.0.0.65535', name: '65535.0.0-65535' });
+  for (const bad of ['v1.0.0', '1.0', '1.0.0.1', '1.0.0-', '1.0.0-lts..2', '1.0.0+build', ' 1.0.0', '65536.0.0', '1.0.0-65536']) {
+    assert.throws(() => manifestVersion(bad), undefined, bad);
+  }
 });

@@ -4,13 +4,13 @@
 //   1.2.3-4     -> { version: '1.2.3.4', name: '1.2.3-4' }
 //   1.2.3-lts   -> { version: '1.2.3',   name: '1.2.3-lts' }
 //   1.2.3-lts.2 -> { version: '1.2.3.2', name: '1.2.3-lts.2' }
+// The 4th number is the last all-numeric dot-separated piece of the label. Anything else throws.
 export function manifestVersion(v) {
-  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(String(v).trim());
-  if (!m) throw new Error(`package.json version "${v}" is not semver (x.y.z or x.y.z-label)`);
-  const nums = [m[1], m[2], m[3]].map(Number);
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(v);
+  if (!m) throw new Error(`package.json version "${v}" is not x.y.z or x.y.z-label`);
+  const [, major, minor, patch, label] = m;
+  const last = label?.split('.').findLast(p => /^\d+$/.test(p));
+  const nums = [major, minor, patch, ...(last === undefined ? [] : [last])].map(Number);
   if (nums.some(n => n > 65535)) throw new Error(`version part over 65535 in "${v}"`);
-  if (!m[4]) return { version: nums.join('.') };
-  const last = m[4].split('.').reverse().find(p => /^\d+$/.test(p));
-  const fourth = last !== undefined ? Math.min(Number(last), 65535) : null;
-  return { version: fourth !== null ? [...nums, fourth].join('.') : nums.join('.'), name: m[0] };
+  return { version: nums.join('.'), ...(label ? { name: v } : {}) };
 }
