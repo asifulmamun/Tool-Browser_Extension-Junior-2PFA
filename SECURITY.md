@@ -1,6 +1,6 @@
 # Security policy
 
-Junior 2FA Local stores two-factor secrets, so security reports get priority.
+Junior 2FA Pass Local Vault stores two-factor secrets, so security reports get priority.
 
 ## Reporting a vulnerability
 - Do not open a public issue.

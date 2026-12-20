@@ -3,7 +3,7 @@
 ## Directories
 ```
 src/                 extension source (copied into dist/<browser>/)
-  background.js      toolbar click -> open/focus dashboard tab (no other work)
+  popup.html         toolbar popup: unlock, site entries, copy/fill (js/popup.js)
   dashboard.html     single page: lock screen, header, sources sidebar, list, generator, dialogs
   js/app.js          UI controller (state, rendering, events, timers)
   js/otp.js          HOTP/TOTP (RFC 4226/6238) with WebCrypto HMAC, key cache
@@ -13,6 +13,8 @@ src/                 extension source (copied into dist/<browser>/)
   js/vault.js        encrypted vault (PBKDF2 + AES-GCM) over extension storage
   js/sources.js      remote sources: URL analysis, permissions, fetch + parse
   js/xlsx.js         minimal .xlsx writer/reader (no dependencies)
+  js/match.js        site matching (hostOf, siteMatches, otpMatches)
+  js/passgen.js      password generator
   js/seal.js         sealed secrets (passphrase encryption for shared sheets/JSON)
   guide.html         setup guide for the private Google Sheet (no scripts)
   templates/apps-script.gs  Apps Script bridge users paste into their sheet
@@ -27,7 +29,7 @@ dist/                build output (git-ignored)
 ```
 
 ## Runtime flow
-1. User clicks the toolbar icon -> `background.js` opens `dashboard.html` (or focuses it).
+1. User clicks the toolbar icon -> `popup.html` (unlock, entries for the tab's site via `js/match.js`, copy/fill with `scripting.executeScript` on click). Its Dashboard button opens `dashboard.html`.
 2. `app.js` `init()` reads `settings` and checks `vaultExists()` -> setup or unlock screen.
 3. Password -> `Vault.create/unlock` derives an AES key; decrypted `{entries, sources}` live in memory only.
 4. Sidebar selection -> `selectSource()`; live sources are fetched fresh (`cache: 'no-store'`) every time they are opened, on Refresh and when the tab becomes visible again; their entries live in memory only

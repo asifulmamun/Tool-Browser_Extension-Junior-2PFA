@@ -1,11 +1,12 @@
-# Junior 2FA Local — browser extension
+# Junior 2FA Pass Local Vault — browser extension
 
-By **Al Mamun (asifulmamun)** · [asifulmamun.info.bd](https://asifulmamun.info.bd/tools?slug=junior-2fa-local) · open source (MIT)
+By **Al Mamun (asifulmamun)** · [asifulmamun.info.bd](https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault) · open source (MIT)
 
-A lightweight 2FA (TOTP/HOTP) manager. Clicking the toolbar icon opens a full-tab
-dashboard. Nothing runs in the background: the background script only reacts to the
-icon click and the browser unloads it when idle, so RAM/CPU use is close to zero
-until you open the dashboard.
+A lightweight, local-first **password and 2FA (TOTP/HOTP) vault**. Two sections, one
+encrypted vault: **Passwords** and **2FA codes**. Click the toolbar icon on any website to
+unlock with your master password and copy or fill that site's password or 2FA code; open the
+full-tab dashboard to manage everything. There is no background script, so it uses no
+memory or CPU until you open it.
 
 ## Quick start (build it yourself)
 
@@ -15,16 +16,32 @@ pnpm build:chrome     # or build:edge, build:firefox, build:safari, build:all
 ```
 
 Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**
-and select `dist/chrome/`. Click the toolbar icon to open the dashboard.
+and select `dist/chrome/`. Click the toolbar icon, then **Dashboard** to set up your vault.
 
 ## Features
 
-**Light on resources** ([policy](docs/resource-policy.md)). Nothing runs until you click the toolbar icon. The background script
-only opens the dashboard tab and the browser unloads it right away. Codes tick once a second
-only while the tab is visible and unlocked; hidden or closed tabs use no CPU, and nothing is
-fetched in the background.
+**Light on resources** ([policy](docs/resource-policy.md)). There is no background script and
+no content script. Code runs only while the popup or the dashboard is open; codes tick once a
+second only while visible and unlocked, and nothing is fetched in the background.
 
-**Generator.** Type (TOTP/HOTP), secret with a random-secret button, account, issuer, counter,
+**Toolbar popup (per site).** Click the icon on a login page, enter the master password, and
+pick **Password** or **2FA code**. Entries saved for that site are listed: copy the username,
+password or code, or press **Fill** to put it into the page. Fill works only when the saved
+website matches the open site (protection against look-alike sites); otherwise copy and paste.
+Search finds any other entry. On each click it looks in the local vault, local sources and
+your live sources (Google Sheet, JSON/API), fetching the live ones right then.
+Tick **Remember until the browser closes** to skip the master password in the popup and the
+dashboard until you quit the browser or press Lock; without it, the password is asked every time.
+Nothing is injected into websites and nothing pops up by itself; the extension runs only when
+you click its icon or open the dashboard.
+
+**Passwords section.** Title, website (used for site matching), username, password, notes.
+Built-in generator (length, symbols, digits, capitals). Copy, show/hide, open site, edit,
+delete. Imports Chrome/Edge/Firefox and Bitwarden-style CSV (`name,url,username,password,note`)
+as well as the templates. Same local vault, local sources, live sources, sealing, import and
+export as 2FA codes.
+
+**2FA generator.** Type (TOTP/HOTP), secret with a random-secret button, account, issuer, counter,
 algorithm (SHA1/256/512), digits (6/7/8), period, domain and notes. Live `otpauth://` URI
 (paste one to fill the form), QR code with size slider and PNG download, live code preview.
 
@@ -73,16 +90,28 @@ it in Google Sheets / on a server and add it as a live source.
 
 **Open source.** MIT licensed. Issues and pull requests are welcome, see [Contributing](#contributing).
 
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `storage` | Keep the encrypted vault and settings in the browser. |
+| `activeTab` | After you click the icon, read the current tab's address to show its saved entries, and allow filling it. |
+| `scripting` | When you press **Fill**, insert the chosen username, password or code into that tab. Never automatic. |
+| Optional host access | Asked per site when you add a live source; used only when you open or refresh it. |
+
+Privacy: [PRIVACY.md](PRIVACY.md) (nothing is collected). Store checklist:
+[docs/store-submission.md](docs/store-submission.md).
+
 ## Build
 
 Requires Node.js 22.2+ and pnpm 10.
 
 ```sh
 pnpm install
-pnpm build:chrome     # dist/chrome/   + dist/junior-2fa-local-chrome-v<version>.zip
-pnpm build:edge       # dist/edge/     + dist/junior-2fa-local-edge-v<version>.zip
-pnpm build:firefox    # dist/firefox/  + dist/junior-2fa-local-firefox-v<version>.zip
-pnpm build:safari     # dist/safari/   + dist/junior-2fa-local-safari-v<version>.zip
+pnpm build:chrome     # dist/chrome/   + dist/junior-2fa-pass-local-vault-chrome-v<version>.zip
+pnpm build:edge       # dist/edge/     + dist/junior-2fa-pass-local-vault-edge-v<version>.zip
+pnpm build:firefox    # dist/firefox/  + dist/junior-2fa-pass-local-vault-firefox-v<version>.zip
+pnpm build:safari     # dist/safari/   + dist/junior-2fa-pass-local-vault-safari-v<version>.zip
 pnpm build:all        # all of the above
 pnpm test             # 19 tests: OTP RFC vectors, QR, import/export, xlsx, vault crypto, builds for all browsers
 pnpm css:watch        # rebuild Tailwind while editing src/
@@ -95,10 +124,10 @@ Tailwind CSS v4 is installed locally as a dev dependency and compiled into
 
 | Browser | Developer mode | Store upload |
 |---|---|---|
-| Chrome | `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome` | Chrome Web Store: upload `junior-2fa-local-chrome-*.zip` |
-| Edge | `edge://extensions` → Developer mode → Load unpacked → `dist/edge` | Edge Add-ons: upload `junior-2fa-local-edge-*.zip` |
-| Firefox | `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `dist/firefox/manifest.json` | addons.mozilla.org: upload `junior-2fa-local-firefox-*.zip` (change the gecko id in `scripts/build.mjs` first) |
-| Safari | On a Mac with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2FA Local"`, then build/run the Xcode project and enable it in Safari → Settings → Extensions | App Store Connect via that Xcode project |
+| Chrome | `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome` | Chrome Web Store: upload `junior-2fa-pass-local-vault-chrome-*.zip` |
+| Edge | `edge://extensions` → Developer mode → Load unpacked → `dist/edge` | Edge Add-ons: upload `junior-2fa-pass-local-vault-edge-*.zip` |
+| Firefox | `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `dist/firefox/manifest.json` | addons.mozilla.org: upload `junior-2fa-pass-local-vault-firefox-*.zip` (change the gecko id in `scripts/build.mjs` first) |
+| Safari | On a Mac with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2FA Pass Local Vault"`, then build/run the Xcode project and enable it in Safari → Settings → Extensions | App Store Connect via that Xcode project |
 
 ## Storage and security notes
 
@@ -148,7 +177,7 @@ are in the extension: **Import › Use it as a live source › Open the setup gu
 2. **Sheet:** Google Drive › New › File upload › open with Google Sheets. Rename the tab to `Codes`.
    Sharing stays *Restricted*. Split mode: add an `id` column, move `issuer, label, domain, notes`
    into a tab `Details` with the same ids (or another spreadsheet: script property `DETAILS_SHEET_ID`).
-3. **Script:** Extensions › Apps Script › paste `junior-2fa-apps-script.gs` › Save.
+3. **Script:** Extensions › Apps Script › paste `junior-2fa-pass-apps-script.gs` › Save.
 4. **Access key:** run `setupKey`, authorize, copy the key from the Execution log. Run again to rotate.
 5. **Deploy:** Deploy › New deployment › Web app › Execute as *Me* › Who has access *Anyone* ›
    copy the `/exec` URL. Without the key it only returns `{"error":"unauthorized"}`.
@@ -158,7 +187,7 @@ are in the extension: **Import › Use it as a live source › Open the setup gu
 
 ## Contributing
 
-Junior 2FA Local is open source and contributions are welcome: bug reports, ideas,
+Junior 2FA Pass Local Vault is open source and contributions are welcome: bug reports, ideas,
 translations and pull requests.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, rules and the commit format.
@@ -177,9 +206,9 @@ described in [SECURITY.md](SECURITY.md), not in public issues.
 
 ## Author
 
-Developed and maintained by **Al Mamun (asifulmamun)** — https://asifulmamun.info.bd/tools?slug=junior-2fa-local
+Developed and maintained by **Al Mamun (asifulmamun)** — https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault
 
-Junior 2FA Local is open source under the MIT license. You are welcome to use, fork and
+Junior 2FA Pass Local Vault is open source under the MIT license. You are welcome to use, fork and
 contribute; please keep the copyright notice and credit.
 
 ## Third-party

@@ -1,14 +1,15 @@
 /**
- * Junior 2FA Local — private Google Sheet bridge (Google Apps Script web app).
- * MIT License. Developed by Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2fa-local
+ * Junior 2FA Pass Local Vault — private Google Sheet bridge (Google Apps Script web app).
+ * MIT License. Developed by Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault
  *
  * Keeps your sheet private: the extension calls this web app with a secret access key and
- * gets back JSON in the Junior 2FA Local template format. Without the key it returns nothing.
+ * gets back JSON in the Junior 2FA Pass Local Vault template format. Without the key it returns nothing.
  *
  * Sheet layout (tab names are case-sensitive):
- *   Codes   — required. Template columns: id, type, issuer, label, secret, algorithm, digits,
- *             period, counter, domain, notes. Put sealed secrets ("sealed1.…") in "secret".
- *   Details — optional ("split" mode). Columns: id, issuer, label, domain, notes.
+ *   Codes   — required. 2FA template columns: id, type, issuer, label, secret, algorithm, digits,
+ *             period, counter, domain, notes. Password rows: id, kind=password, title, url,
+ *             username, password, notes. Put sealed values ("sealed1.…") in secret/password.
+ *   Details — optional ("split" mode). Columns: id, issuer, label, domain, notes, title, url, username.
  *             Rows are joined to Codes by "id". Details may also live in another spreadsheet:
  *             set the script property DETAILS_SHEET_ID to that spreadsheet's id.
  *
@@ -20,7 +21,8 @@
 
 const CODES_TAB = 'Codes';
 const DETAILS_TAB = 'Details';
-const FIELDS = ['type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes'];
+const FIELDS = ['kind', 'type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes',
+  'title', 'url', 'username', 'password'];
 
 /** Run once (and again to rotate). The new key is printed in the execution log. */
 function setupKey() {
@@ -63,7 +65,7 @@ function readEntries_() {
       FIELDS.forEach(k => { const v = c[k] || d[k]; if (v) e[k] = v; });
       return e;
     })
-    .filter(e => e.secret);
+    .filter(e => e.secret || e.password);
 }
 
 function readTab_(ss, name) {

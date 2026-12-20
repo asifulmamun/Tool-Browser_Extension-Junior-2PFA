@@ -5,4 +5,4 @@
 **Result:** `pnpm test` 10/10 pass; `pnpm build:all` output unchanged (agentic files not shipped).
 **Open issues:** see `docs/tasks/index.md` (browser smoke test and phone QR scan first).
 
-**Update (same day):** extension renamed to "Junior 2FA Local" (manifest name, short name "Junior 2FA", page title, zip names `junior-2fa-local-<target>-v<version>.zip`, Firefox id). The JSON export format id stays `2fa-vault` so existing backups keep importing.
+**Update (same day):** extension renamed to "Junior 2FA Pass Local Vault" (manifest name, short name "Junior Vault", page title, zip names `junior-2fa-pass-local-vault-<target>-v<version>.zip`, Firefox id). The JSON export format id stays `2fa-vault` so existing backups keep importing.

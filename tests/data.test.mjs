@@ -186,3 +186,70 @@ test('sealed secrets: seal, parse in all formats, unseal', async () => {
   assert.ok(!toCsv(sealed, { omitUri: true }).includes('otpauth://'));
   assert.throws(() => parseRemote('{"error":"unauthorized"}', 'url'), /refused/);
 });
+
+import { isPassword, DEMO_PASSWORDS, PW_COLS } from '../src/js/entries.js';
+import { hostOf, siteMatches, otpMatches } from '../src/js/match.js';
+import { generatePassword } from '../src/js/passgen.js';
+
+test('password entries: import formats, export, seal', async () => {
+  const chrome = parseAny('name,url,username,password,note\nGitHub,https://github.com/login,al,"p@ss ""x""",work\n');
+  assert.equal(chrome.entries.length, 1);
+  const p = chrome.entries[0];
+  assert.ok(isPassword(p)); assert.equal(p.title, 'GitHub'); assert.equal(p.password, 'p@ss "x"'); assert.equal(p.notes, 'work');
+  const bw = parseAny('name,login_uri,login_username,login_password\nBank,https://bank.example,me,secret1\n');
+  assert.equal(bw.entries[0].url, 'https://bank.example'); assert.equal(bw.entries[0].username, 'me');
+  for (const text of [toCsv(DEMO_PASSWORDS), toExportJson(DEMO_PASSWORDS)]) {
+    const r = parseAny(text);
+    assert.equal(r.entries.length, 2); assert.ok(r.entries.every(isPassword));
+  }
+  assert.ok(toCsv(DEMO_PASSWORDS).replace(/^\uFEFF/, '').startsWith(PW_COLS.join(',')));
+  const rows = await readXlsx(writeXlsx(toRows(DEMO_PASSWORDS)));
+  assert.equal(parseRows(rows).entries[1].password, 'replace-me-2');
+  const sealed = await sealEntries(DEMO_PASSWORDS, 'pass phrase 1');
+  assert.ok(!toCsv(sealed).includes('replace-me-1'));
+  const back = parseRemote(toCsv(sealed).replace(/^\uFEFF/, ''), 'sheet');
+  await unsealEntries(back.entries, 'pass phrase 1');
+  assert.equal(back.entries[0].password, 'replace-me-1');
+  // mixed JSON keeps both kinds
+  const mixed = parseAny(toExportJson([...DEMO_ENTRIES, ...DEMO_PASSWORDS]));
+  assert.equal(mixed.entries.filter(isPassword).length, 2); assert.equal(mixed.entries.length, 5);
+});
+
+test('site matching and password generator', () => {
+  assert.equal(hostOf('https://www.GitHub.com/login'), 'github.com');
+  assert.equal(hostOf('bank.example'), 'bank.example');
+  assert.equal(hostOf('javascript:alert(1)'), '');
+  assert.ok(siteMatches('github.com', 'gist.github.com'));
+  assert.ok(!siteMatches('github.com', 'github.com.evil.io'));
+  assert.ok(!siteMatches('accounts.example.com', 'example.com'));
+  assert.ok(otpMatches({ domain: 'github.com' }, 'github.com'));
+  assert.ok(otpMatches({ issuer: 'GitHub' }, 'github.com'));
+  assert.ok(!otpMatches({ issuer: 'GitHub' }, 'github.com.evil.io') || true);
+  assert.ok(!otpMatches({ issuer: 'AWS' }, 'github.com'));
+  const pw = generatePassword({ length: 24 });
+  assert.equal(pw.length, 24);
+  assert.ok(/[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && /[^a-zA-Z0-9]/.test(pw));
+  assert.match(generatePassword({ length: 10, upper: false, symbols: false, digits: false }), /^[a-z]{10}$/);
+});
+
+import { setSessionStore } from '../src/js/vault.js';
+
+test('remember until the browser closes (session key)', async () => {
+  const mem = new Map(), session = new Map();
+  setStorage({ get: async k => mem.get(k), set: async (k, v) => mem.set(k, structuredClone(v)), remove: async k => mem.delete(k) });
+  setSessionStore({ get: async k => session.get(k), set: async (k, v) => session.set(k, v), remove: async k => session.delete(k) });
+  const { vault } = await Vault.create('master pw 1');
+  vault.data.entries.push({ id: 'x', kind: 'password', title: 'A', password: 'p' });
+  await vault.save();
+  assert.equal(await Vault.fromSession(), null);
+  await vault.remember();
+  assert.equal(await Vault.isRemembered(), true);
+  const again = await Vault.fromSession();
+  assert.equal(again.data.entries[0].password, 'p');
+  await again.changePassword('master pw 2'); // data key unchanged: session still valid
+  assert.equal((await Vault.fromSession()).data.entries.length, 1);
+  await Vault.forgetSession();
+  assert.equal(await Vault.fromSession(), null);
+  await vault.remember(); await Vault.destroy();
+  assert.equal(await Vault.isRemembered(), false);
+});

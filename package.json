@@ -1,12 +1,12 @@
 {
-  "name": "junior-2fa-local",
+  "name": "junior-2fa-pass-local-vault",
   "version": "1.0.0",
   "private": true,
   "description": "Local-first 2FA (TOTP/HOTP) manager browser extension with QR generator and JSON/Google Sheets sources.",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "css": "tailwindcss -i ./src/styles/input.css -o ./src/styles/tailwind.css --minify",
+    "css": "tailwindcss -i ./src/styles/input.css -o ./src/styles/tailwind.css",
     "css:watch": "tailwindcss -i ./src/styles/input.css -o ./src/styles/tailwind.css --watch",
     "build:chrome": "pnpm css && node scripts/build.mjs chrome",
     "build:edge": "pnpm css && node scripts/build.mjs edge",
@@ -31,7 +31,7 @@
   },
   "author": {
     "name": "Al Mamun (asifulmamun)",
-    "url": "https://asifulmamun.info.bd/tools?slug=junior-2fa-local"
+    "url": "https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault"
   },
-  "homepage": "https://asifulmamun.info.bd/tools?slug=junior-2fa-local"
+  "homepage": "https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault"
 }

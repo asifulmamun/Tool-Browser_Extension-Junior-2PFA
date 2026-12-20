@@ -20,6 +20,18 @@ export let storage = {
 };
 export function setStorage(s) { storage = s; }
 
+// "Remember until the browser closes": the data key is kept in storage.session, which lives in
+// memory only, is cleared when the browser closes, and is readable only by extension pages.
+// No background script is needed for this.
+const SESSION_KEY = 'sessionDataKey';
+export let sessionStore = {
+  get: async k => (ext?.storage?.session ? (await ext.storage.session.get(k))[k] : undefined),
+  set: async (k, v) => ext?.storage?.session?.set({ [k]: v }),
+  remove: async k => ext?.storage?.session?.remove(k),
+};
+export function setSessionStore(s) { sessionStore = s; }
+export const sessionSupported = () => !!ext?.storage?.session;
+
 export async function deriveKey(password, salt, iterations = PBKDF2_ITERATIONS) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
@@ -147,7 +159,29 @@ export class Vault {
     return k;
   }
 
+  /** Keep the unlocked data key until the browser closes. */
+  async remember() {
+    await sessionStore.set(SESSION_KEY, b64(await crypto.subtle.exportKey('raw', this.key)));
+  }
+
+  /** Unlock from a remembered session, or return null. */
+  static async fromSession() {
+    const raw = await sessionStore.get(SESSION_KEY);
+    const record = raw && (await storage.get(STORE_KEY));
+    if (!record || record.v !== 2) return null;
+    try {
+      const key = await importDataKey(unb64(raw));
+      return new Vault(key, record, { ...Vault.emptyData(), ...(await decryptJson(key, record)) });
+    } catch {
+      await Vault.forgetSession();
+      return null;
+    }
+  }
+
+  static async forgetSession() { await sessionStore.remove(SESSION_KEY); }
+  static async isRemembered() { return !!(await sessionStore.get(SESSION_KEY)); }
+
   lock() { this.key = null; this.data = null; }
 
-  static async destroy() { await storage.remove(STORE_KEY); }
+  static async destroy() { await storage.remove(STORE_KEY); await Vault.forgetSession(); }
 }

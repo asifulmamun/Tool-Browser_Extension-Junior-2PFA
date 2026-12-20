@@ -1,7 +1,8 @@
-# AGENTS.md — Junior 2FA Local
+# AGENTS.md — Junior 2FA Pass Local Vault
 
 Local-first 2FA (TOTP/HOTP) manager browser extension (Manifest V3). Toolbar click opens a
-full-tab dashboard; nothing runs in the background. Generator + QR, encrypted local vault,
+full-tab dashboard and a per-site popup (copy/fill password or 2FA code); nothing runs in the
+background (no background script). Passwords + 2FA sections, generator + QR, encrypted local vault,
 read-only remote sources (Google Sheets, JSON/CSV links), import/export.
 
 ## Stack
@@ -24,7 +25,8 @@ read-only remote sources (Google Sheets, JSON/CSV links), import/export.
    never log or persist secrets outside the encrypted vault.
 7. Ground changes in real code; record bugs as tasks in `docs/tasks/`.
 8. **Resource use:** the extension never runs in the background. It works only while the user has
-   the dashboard open and is using it (opening it, viewing or copying codes, refreshing a source).
+   the popup or dashboard open and is using it (opening it, viewing or copying codes, refreshing a
+   source, pressing Fill).
    No timers, polling, alarms or fetches otherwise. Read and follow
    [docs/resource-policy.md](docs/resource-policy.md) for every change.
 
@@ -46,6 +48,7 @@ Allowed for agents: `pnpm test`, `pnpm css`, `pnpm build:*` (writes only to `dis
 - [docs/design-system.md](docs/design-system.md) — UI tokens and component classes
 - [docs/data-format.md](docs/data-format.md) — entry/import/export formats
 - [docs/build-release.md](docs/build-release.md) — per-browser builds and stores
+- [docs/store-submission.md](docs/store-submission.md) — store policy, permissions, privacy ([PRIVACY.md](PRIVACY.md))
 
 ## Skills (`.claude/skills/`)
 project-safety · frontend · design-system · unslop (third-party, CC BY 4.0) · otp-qr · vault-crypto · remote-sources ·

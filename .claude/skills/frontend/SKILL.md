@@ -4,7 +4,8 @@ description: Use when changing the dashboard UI (src/dashboard.html, src/js/app.
 ---
 # Frontend conventions
 
-- One page: `src/dashboard.html`. Views toggle with the `hidden` attribute via `show(el, on)`.
+- Pages: `src/dashboard.html` (main, sections `state.section` = otp|password, password editor `#pwView`) and `src/popup.html` (`js/popup.js`, per-site copy/fill).
+- Dashboard: Views toggle with the `hidden` attribute via `show(el, on)`.
   Sections: `#lockScreen`, `#app` (header, `aside` sources, `#listView`, `#genView`), dialogs `#qrDialog`, `#settingsDialog`, `#toast`.
 - Elements are looked up by id with `$('id')`; every id used in `app.js` must exist in the HTML.
 - State lives in the single `state` object in `app.js`. Vault data: `state.vault.data.{entries,sources}`; remote: `state.remote` Map.

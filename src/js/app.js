@@ -2,8 +2,10 @@
 import { codeForEntry, secondsLeft, clearKeyCache } from './otp.js';
 import { isValidBase32, randomSecret, cleanSecret } from './base32.js';
 import { encodeQR, drawQR } from './qr.js';
-import { parseOtpauth, buildOtpauth, parseAny, parseRows, toCsv, toRows, toExportJson, sameEntry, matches, DEMO_ENTRIES } from './entries.js';
+import { parseOtpauth, buildOtpauth, parseAny, parseRows, toCsv, toRows, toExportJson, sameEntry, matches, DEMO_ENTRIES, DEMO_PASSWORDS } from './entries.js';
 import { writeXlsx, readXlsx } from './xlsx.js';
+import { hostOf } from './match.js';
+import { generatePassword } from './passgen.js';
 import { sealSecret, sealEntries, unsealEntries, clearSealKeys, isSealed as isSealedSecret } from './seal.js';
 import { Vault, vaultExists, storage } from './vault.js';
 import { analyzeUrl, hasAccess, requestAccess, removeAccess, loadSource, parseHeaders, headersToText, KIND_LABEL } from './sources.js';
@@ -15,6 +17,7 @@ const state = {
   vault: null,
   settings: { autoLockMin: 5 },
   selected: 'local',
+  section: 'otp', // 'otp' | 'password'
   remote: new Map(), // sourceId -> { status, entries, kind, skipped, error }
   cards: [],
   editingId: null,
@@ -52,12 +55,16 @@ async function copy(text, what = 'Copied') {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const titleOf = e => e.issuer || e.label || 'Untitled';
+const titleOf = e => (e.kind === 'password' ? e.title || hostOf(e.url) || e.username : e.issuer || e.label) || 'Untitled';
+const kindOf = e => (e.kind === 'password' ? 'password' : 'otp');
+const inSection = e => kindOf(e) === state.section;
 
 // ---------- lock / unlock ----------
 async function init() {
   const s = await storage.get('settings');
   if (s) state.settings = { ...state.settings, ...s };
+  const remembered = await Vault.fromSession();
+  if (remembered) { state.vault = remembered; state.remembered = true; showApp(); return; }
   showLock(await vaultExists());
 }
 
@@ -92,11 +99,13 @@ $('lockForm').addEventListener('submit', async ev => {
       const { vault, recoveryKey } = await Vault.create(pw);
       state.vault = vault;
       $('pw1').value = $('pw2').value = '';
+      await applyRemember();
       showApp();
       showRecoveryKey(recoveryKey);
     } else {
       state.vault = await Vault.unlock(pw);
       $('pw1').value = '';
+      await applyRemember();
       showApp();
       if (!state.vault.hasRecovery) toast('No recovery key yet. Create one in Settings.');
     }
@@ -131,6 +140,7 @@ $('recoverForm').addEventListener('submit', async ev => {
   $('recoverBtn').disabled = true;
   try {
     state.vault = await Vault.recover($('rKey').value, $('rPw1').value);
+    await Vault.forgetSession();
     $('rKey').value = $('rPw1').value = $('rPw2').value = '';
     showApp();
     toast('Password reset. Your recovery key still works.');
@@ -152,8 +162,8 @@ $('recoveryDialog').addEventListener('cancel', ev => { if (!$('recoverySaved').c
 $('recoveryDialog').addEventListener('close', () => { $('recoveryKeyText').textContent = ''; });
 $('btnRecoveryDone').addEventListener('click', () => $('recoveryDialog').close());
 $('btnCopyRecovery').addEventListener('click', () => copy($('recoveryKeyText').textContent, 'Recovery key copied'));
-$('btnDownloadRecovery').addEventListener('click', () => download('junior-2fa-recovery-key.txt',
-  `Junior 2FA Local recovery key\r\nCreated: ${today()}\r\n\r\n${$('recoveryKeyText').textContent}\r\n\r\nUse it on the unlock screen under "Forgot password?".\r\n`, 'text/plain'));
+$('btnDownloadRecovery').addEventListener('click', () => download('junior-2fa-pass-recovery-key.txt',
+  `Junior 2FA Pass Local Vault recovery key\r\nCreated: ${today()}\r\n\r\n${$('recoveryKeyText').textContent}\r\n\r\nUse it on the unlock screen under "Forgot password?".\r\n`, 'text/plain'));
 
 function showApp() {
   show($('lockScreen'), false);
@@ -164,8 +174,16 @@ function showApp() {
   resetLockTimer();
 }
 
+async function applyRemember() {
+  state.remembered = $('rememberMe').checked;
+  if (state.remembered) await state.vault.remember(); else await Vault.forgetSession();
+}
+
 function lock() {
   if (!state.vault) return;
+  // The Lock button and auto-lock always forget a remembered session.
+  Vault.forgetSession();
+  state.remembered = false;
   state.vault.lock();
   state.vault = null;
   state.remote.clear();
@@ -184,7 +202,8 @@ function closeDialogs() { document.querySelectorAll('dialog[open]').forEach(d =>
 
 function resetLockTimer() {
   clearTimeout(state.lockTimer);
-  if (state.vault) state.lockTimer = setTimeout(lock, state.settings.autoLockMin * 60000);
+  // When remembered, the vault stays open until the browser closes or the user presses Lock.
+  if (state.vault && !state.remembered) state.lockTimer = setTimeout(lock, state.settings.autoLockMin * 60000);
 }
 ['pointerdown', 'keydown', 'wheel'].forEach(t => document.addEventListener(t, resetLockTimer, { passive: true }));
 $('btnLock').addEventListener('click', lock);
@@ -195,12 +214,12 @@ function sourceById(id) { return state.vault?.data.sources.find(s => s.id === id
 function renderSources() {
   const list = $('sourceList');
   const items = [
-    { id: 'all', name: 'All loaded', badge: '', count: allEntries().length },
-    { id: 'local', name: 'Local vault', badge: '', count: vaultEntries().length },
-    ...collections().map(c => ({ id: c.id, name: c.name, badge: 'Local', count: collectionEntries(c.id).length, removable: true })),
+    { id: 'all', name: 'All loaded', badge: '', count: allEntries().filter(inSection).length },
+    { id: 'local', name: 'Local vault', badge: '', count: vaultEntries().filter(inSection).length },
+    ...collections().map(c => ({ id: c.id, name: c.name, badge: 'Local', count: collectionEntries(c.id).filter(inSection).length, removable: true })),
     ...state.vault.data.sources.map(s => {
       const r = state.remote.get(s.id);
-      const status = r?.status === 'ok' ? r.entries.length : r?.status === 'error' ? '!' : r?.status === 'loading' ? '…' : '';
+      const status = r?.status === 'ok' ? r.entries.filter(inSection).length : r?.status === 'error' ? '!' : r?.status === 'loading' ? '…' : '';
       return { id: s.id, name: s.name, badge: 'Live · ' + (KIND_LABEL[s.type === 'sheet' ? 'sheet' : 'json']), count: status, removable: true, editable: true };
     }),
   ];
@@ -428,21 +447,42 @@ function renderList() {
   show(msg, !!text);
 
   const q = $('search').value;
-  const list = entriesForView().filter(e => matches(e, q))
+  const list = entriesForView().filter(inSection).filter(e => matches(e, q))
     .sort((a, b) => titleOf(a).localeCompare(titleOf(b)) || (a.label || '').localeCompare(b.label || ''));
   $('viewCount').textContent = `${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
   const grid = $('entryGrid');
   if (!list.length) {
     grid.innerHTML = sel === 'local' && !q
-      ? `<div class="card col-span-full text-sm text-neutral-500">Your vault is empty. Use <b>New entry</b>, <b>Import</b> a JSON, CSV or Excel file, or add a source on the left.</div>`
+      ? `<div class="card col-span-full text-sm text-neutral-500">No ${state.section === 'password' ? 'passwords' : '2FA codes'} here yet. Use <b>New entry</b>, <b>Import</b> a JSON, CSV or Excel file, or add a source on the left.</div>`
       : '';
   } else {
-    grid.innerHTML = list.slice(0, MAX_CARDS).map(cardHtml).join('') +
+    grid.innerHTML = list.slice(0, MAX_CARDS).map(e => (kindOf(e) === 'password' ? passwordCardHtml(e) : cardHtml(e))).join('') +
       (list.length > MAX_CARDS ? `<p class="col-span-full text-sm text-neutral-500">Showing the first ${MAX_CARDS}. Search to narrow the list.</p>` : '');
   }
   state.cards = list.slice(0, MAX_CARDS).map(e => ({ e, el: grid.querySelector(`[data-id="${CSS.escape(e.id)}"]`), step: null }));
   state.cards.forEach(c => updateCard(c, true));
   startTick();
+}
+
+function passwordCardHtml(e) {
+  const host = hostOf(e.url);
+  const local = !e.readOnly;
+  return `
+  <div class="card flex flex-col gap-2" data-id="${esc(e.id)}">
+    <div class="min-w-0">
+      <p class="truncate font-medium">${esc(titleOf(e))}</p>
+      <p class="truncate text-sm text-neutral-500">${esc([e.username, host].filter(Boolean).join(' · ')) || '&nbsp;'}</p>
+    </div>
+    <p class="pw font-mono text-lg tracking-wider text-neutral-700 dark:text-neutral-300">••••••••••</p>
+    <div class="flex flex-wrap gap-2 pt-1">
+      ${e.username ? '<button class="btn" data-act="copyuser">Copy username</button>' : ''}
+      <button class="btn" data-act="copypass">Copy password</button>
+      <button class="btn" data-act="reveal">Show</button>
+      ${host ? '<button class="btn" data-act="open">Open site</button>' : ''}
+      ${local ? '<button class="btn" data-act="edit">Edit</button><button class="btn" data-act="delete">Delete</button>'
+              : '<button class="btn" data-act="save">Save to vault</button>'}
+    </div>
+  </div>`;
 }
 
 function cardHtml(e) {
@@ -473,7 +513,7 @@ function cardHtml(e) {
 }
 
 async function updateCard(c, force = false) {
-  if (!c.el) return;
+  if (!c.el || kindOf(c.e) === 'password') return;
   const now = Date.now();
   const e = c.e;
   if (e.type !== 'hotp') {
@@ -530,7 +570,21 @@ $('entryGrid').addEventListener('click', async ev => {
       else toast('Counter changed for this session only. Save to vault to keep it.');
       renderList();
       break;
-    case 'edit': openGenerator(e); break;
+    case 'edit': kindOf(e) === 'password' ? openPwEditor(e) : openGenerator(e); break;
+    case 'copyuser': copy(e.username, 'Username copied'); break;
+    case 'copypass': copy(e.password, 'Password copied'); break;
+    case 'reveal': {
+      const el = btn.closest('[data-id]').querySelector('.pw');
+      const hidden = btn.textContent === 'Show';
+      el.textContent = hidden ? e.password : '••••••••••';
+      btn.textContent = hidden ? 'Hide' : 'Show';
+      break;
+    }
+    case 'open': {
+      const u = /^https?:\/\//i.test(e.url) ? e.url : 'https://' + hostOf(e.url);
+      window.open(u, '_blank', 'noopener');
+      break;
+    }
     case 'delete':
       if (!confirm(`Delete "${titleOf(e)}${e.issuer && e.label ? ' (' + e.label + ')' : ''}" from the vault? This can't be undone unless you have a backup.`)) return;
       state.vault.data.entries = state.vault.data.entries.filter(x => x.id !== e.id);
@@ -643,7 +697,7 @@ $('gRandom').addEventListener('click', () => { G.secret.value = randomSecret(); 
 $('genDownload').addEventListener('click', () => downloadCanvas($('genQr'), 'qr-code.png'));
 $('genReset').addEventListener('click', () => { clearGenerator(); updateGenerator(); });
 $('genClose').addEventListener('click', () => { showGenerator(false); renderList(); });
-$('btnNew').addEventListener('click', () => openGenerator(null));
+$('btnNew').addEventListener('click', () => (state.section === 'password' ? openPwEditor(null) : openGenerator(null)));
 
 function clearGenerator() {
   fillForm({});
@@ -664,8 +718,80 @@ function openGenerator(entry) {
 
 function showGenerator(on) {
   show($('genView'), on);
+  show($('pwView'), false);
   show($('listView'), !on);
 }
+
+// ---------- sections ----------
+function setSection(section) {
+  state.section = section;
+  for (const b of document.querySelectorAll('[data-section]')) {
+    const on = b.dataset.section === section;
+    b.classList.toggle('bg-neutral-900', on); b.classList.toggle('text-white', on);
+    b.classList.toggle('dark:bg-neutral-100', on); b.classList.toggle('dark:text-neutral-900', on);
+    b.setAttribute('aria-selected', on);
+  }
+  $('search').placeholder = section === 'password' ? 'Search title, username or website' : 'Search issuer, account or domain';
+  showGenerator(false);
+  if (state.vault) { renderSources(); renderList(); }
+}
+document.querySelectorAll('[data-section]').forEach(b => b.addEventListener('click', () => setSection(b.dataset.section)));
+setSection('otp');
+
+// ---------- password editor ----------
+let editingPwId = null;
+function openPwEditor(entry) {
+  editingPwId = entry?.id || null;
+  $('pTitle').value = entry?.title || '';
+  $('pUrl').value = entry?.url || '';
+  $('pUser').value = entry?.username || '';
+  $('pPass').value = entry?.password || '';
+  $('pPass').type = 'password'; $('pShow').textContent = 'Show';
+  $('pNotes').value = entry?.notes || '';
+  $('pwTitleH').textContent = entry ? 'Edit password' : 'New password';
+  $('pwSave').textContent = entry ? 'Save changes' : 'Save to vault';
+  show($('pwError'), false);
+  show($('listView'), false); show($('genView'), false); show($('pwView'), true);
+  $('pTitle').focus();
+}
+function closePwEditor() {
+  editingPwId = null;
+  ['pTitle', 'pUrl', 'pUser', 'pPass', 'pNotes'].forEach(id => { $(id).value = ''; });
+  show($('pwView'), false); show($('listView'), true);
+}
+$('pwClose').addEventListener('click', () => { closePwEditor(); renderList(); });
+$('pShow').addEventListener('click', () => {
+  const hidden = $('pPass').type === 'password';
+  $('pPass').type = hidden ? 'text' : 'password';
+  $('pShow').textContent = hidden ? 'Hide' : 'Show';
+});
+$('pGen').addEventListener('click', () => {
+  try {
+    $('pPass').value = generatePassword({ length: +$('pLen').value || 20, symbols: $('pSym').checked, digits: $('pDig').checked, upper: $('pUp').checked });
+    $('pPass').type = 'text'; $('pShow').textContent = 'Hide';
+  } catch (e) { toast(e.message); }
+});
+$('pwForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const e = { kind: 'password', title: $('pTitle').value.trim(), url: $('pUrl').value.trim(), username: $('pUser').value.trim(), password: $('pPass').value, notes: $('pNotes').value.trim() };
+  const err = $('pwError');
+  if (!e.password) { err.textContent = 'Enter a password or press Generate.'; show(err, true); return; }
+  if (!e.title && !hostOf(e.url)) { err.textContent = 'Enter a title or a website.'; show(err, true); return; }
+  const list = state.vault.data.entries;
+  if (editingPwId) {
+    const i = list.findIndex(x => x.id === editingPwId);
+    if (i !== -1) list[i] = { ...list[i], ...e, updatedAt: new Date().toISOString() };
+  } else {
+    const col = collectionById(state.selected) ? state.selected : undefined;
+    const scope = col ? collectionEntries(col) : vaultEntries();
+    if (scope.some(x => sameEntry(x, e))) { err.textContent = 'This password is already saved here.'; show(err, true); return; }
+    list.push({ ...e, id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...(col ? { collection: col } : {}) });
+  }
+  await state.vault.save();
+  toast(editingPwId ? 'Changes saved' : 'Password saved');
+  closePwEditor();
+  renderSources(); renderList();
+});
 
 $('genForm').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -718,10 +844,10 @@ document.addEventListener('click', ev => {
 });
 
 function downloadTemplate(kind) {
-  const demo = DEMO_ENTRIES.map((e, i) => ({ ...e, id: 'demo-' + (i + 1) }));
-  if (kind === 'json') download('junior-2fa-template.json', toExportJson(demo), 'application/json');
-  else if (kind === 'csv') download('junior-2fa-template.csv', toCsv(demo), 'text/csv;charset=utf-8');
-  else download('junior-2fa-template.xlsx', writeXlsx(toRows(demo), 'Codes'), XLSX_TYPE);
+  const demo = (state.section === 'password' ? DEMO_PASSWORDS : DEMO_ENTRIES).map((e, i) => ({ ...e, id: 'demo-' + (i + 1) }));
+  if (kind === 'json') download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.json`, toExportJson(demo), 'application/json');
+  else if (kind === 'csv') download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.csv`, toCsv(demo), 'text/csv;charset=utf-8');
+  else download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.xlsx`, writeXlsx(toRows(demo), 'Codes'), XLSX_TYPE);
 }
 
 async function parseFile(file) {
@@ -768,11 +894,12 @@ $('importFile').addEventListener('change', async () => {
 });
 
 $('btnExport').addEventListener('click', () => {
-  const rows = [{ id: 'local', name: 'Local vault', count: vaultEntries().length },
-    ...collections().map(c => ({ id: c.id, name: c.name + ' (local)', count: collectionEntries(c.id).length })),
+  $('exportWhat').textContent = state.section === 'password' ? 'Passwords' : '2FA codes';
+  const rows = [{ id: 'local', name: 'Local vault', count: vaultEntries().filter(inSection).length },
+    ...collections().map(c => ({ id: c.id, name: c.name + ' (local)', count: collectionEntries(c.id).filter(inSection).length })),
     ...state.vault.data.sources.map(src => {
       const r = state.remote.get(src.id);
-      return { id: src.id, name: src.name, count: r?.status === 'ok' ? r.entries.length : null };
+      return { id: src.id, name: src.name, count: r?.status === 'ok' ? r.entries.filter(inSection).length : null };
     })];
   const preselect = state.selected === 'all' ? rows.map(r => r.id) : [state.selected];
   $('exportSources').innerHTML = rows.map(r => `
@@ -801,7 +928,7 @@ async function collectForExport() {
       if (r?.status !== 'ok') { failed.push(src.name); continue; }
       list = r.entries;
     }
-    for (const e of list) {
+    for (const e of list.filter(inSection)) {
       if (out.some(x => sameEntry(x, e))) continue;
       const { readOnly, collection, ...plain } = e;
       out.push(sourceById(id) ? { ...plain, id: crypto.randomUUID() } : plain);
@@ -824,7 +951,7 @@ $('sealDialog').addEventListener('close', () => { $('sealPass').value = $('sealI
 $('btnCopySealed').addEventListener('click', () => copy($('sealOut').textContent, 'Sealed secret copied'));
 $('btnAppsScript').addEventListener('click', async () => {
   const text = await (await fetch('templates/apps-script.gs')).text();
-  download('junior-2fa-apps-script.gs', text, 'text/plain');
+  download('junior-2fa-pass-apps-script.gs', text, 'text/plain');
 });
 
 async function exportEntries(kind) {
@@ -839,7 +966,7 @@ async function exportEntries(kind) {
     out = await sealEntries(entries, p1);
     opts = { omitUri: true };
   }
-  const base = `junior-2fa-${opts.omitUri ? 'sealed' : 'export'}-${today()}`;
+  const base = `junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-${opts.omitUri ? 'sealed' : 'export'}-${today()}`;
   if (kind === 'json') download(base + '.json', toExportJson(out), 'application/json');
   else if (kind === 'csv') download(base + '.csv', toCsv(out, opts), 'text/csv;charset=utf-8');
   else download(base + '.xlsx', writeXlsx(toRows(out, opts), 'Codes'), XLSX_TYPE);

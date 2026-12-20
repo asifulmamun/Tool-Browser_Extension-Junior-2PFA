@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Junior 2FA Pass Local Vault</title>
+  <link rel="stylesheet" href="styles/tailwind.css">
+  <script type="module" src="js/popup.js"></script>
+</head>
+<body class="w-[360px] bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+  <header class="flex items-center gap-2 border-b border-black/8 bg-white px-3 py-2 dark:border-white/8 dark:bg-neutral-900">
+    <img src="icons/icon-32.png" alt="" class="h-6 w-6">
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-semibold">Junior Vault</p>
+      <p id="siteHost" class="truncate text-xs text-neutral-500 dark:text-neutral-400"></p>
+    </div>
+    <button id="btnDashboard" class="btn">Dashboard</button>
+  </header>
+
+  <section id="noVault" class="space-y-3 p-4 text-sm" hidden>
+    <p>Create your vault in the dashboard first.</p>
+  </section>
+
+  <form id="unlockForm" class="space-y-3 p-4" hidden>
+    <label class="label" for="masterPw">Master password</label>
+    <input id="masterPw" type="password" class="input" autocomplete="current-password" required>
+    <label class="flex items-center gap-2 text-sm"><input id="rememberMe" type="checkbox"> Remember until the browser closes</label>
+    <p id="unlockError" class="text-sm text-red-600" hidden></p>
+    <button id="unlockBtn" class="btn-primary w-full justify-center">Unlock</button>
+    <p class="text-xs text-neutral-500 dark:text-neutral-400">Without Remember, the vault locks again when this window closes.</p>
+  </form>
+
+  <section id="main" class="space-y-3 p-3" hidden>
+    <div class="flex rounded-lg border border-black/10 p-0.5 text-sm dark:border-white/10">
+      <button id="tabPw" class="flex-1 rounded-md px-2 py-1 font-medium" data-tab="password">Password</button>
+      <button id="tabOtp" class="flex-1 rounded-md px-2 py-1 font-medium" data-tab="otp">2FA code</button>
+    </div>
+    <input id="popupSearch" type="search" class="input" placeholder="Search all entries" autocomplete="off">
+    <p id="matchNote" class="text-xs text-neutral-500 dark:text-neutral-400"></p>
+    <div id="results" class="max-h-[360px] space-y-2 overflow-y-auto"></div>
+    <div class="flex items-center justify-between">
+      <span id="liveStatus" class="text-xs text-neutral-500 dark:text-neutral-400"></span>
+      <button id="btnLockPopup" class="text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100">Lock</button>
+    </div>
+  </section>
+  <div id="toast" class="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs text-white opacity-0 transition-opacity dark:bg-neutral-100 dark:text-neutral-900"></div>
+</body>
+</html>

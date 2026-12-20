@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Junior 2FA Local</title>
+  <title>Junior 2FA Pass Local Vault</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="icons/icon-32.png">
   <link rel="stylesheet" href="styles/tailwind.css">
@@ -16,7 +16,7 @@
     <div class="flex items-center gap-3">
       <img src="icons/icon-48.png" alt="" class="h-10 w-10">
       <div>
-        <h1 class="text-xl font-semibold">Junior 2FA Local</h1>
+        <h1 class="text-xl font-semibold">Junior 2FA Pass Local Vault</h1>
         <p id="lockSubtitle" class="text-sm text-neutral-500"></p>
       </div>
     </div>
@@ -29,6 +29,7 @@
       <input id="pw2" type="password" class="input" autocomplete="new-password">
       <p class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">Your codes are encrypted with this password. Next you'll get a recovery key, the only way back in if you forget it.</p>
     </div>
+    <label class="flex items-center gap-2 text-sm"><input id="rememberMe" type="checkbox"> Remember until the browser closes</label>
     <p id="lockError" class="text-sm text-red-600" hidden></p>
     <button id="lockBtn" type="submit" class="btn-primary w-full justify-center py-2">Unlock</button>
     <p id="lockLinks" class="flex justify-between text-sm" hidden>
@@ -79,9 +80,13 @@
   <header class="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
     <div class="flex items-center gap-2 pr-2">
       <img src="icons/icon-32.png" alt="" class="h-7 w-7">
-      <span class="text-lg font-semibold">Junior 2FA Local</span>
+      <span class="text-lg font-semibold">Junior 2FA Pass Local Vault</span>
     </div>
-    <input id="search" type="search" class="input max-w-md flex-1" placeholder="Search issuer, account or domain" title="Press / to search" autocomplete="off" spellcheck="false">
+    <div class="flex rounded-lg border border-black/10 p-0.5 text-sm dark:border-white/10" role="tablist">
+      <button id="tabOtp" class="rounded-md px-3 py-1 font-medium" role="tab" data-section="otp">2FA codes</button>
+      <button id="tabPw" class="rounded-md px-3 py-1 font-medium" role="tab" data-section="password">Passwords</button>
+    </div>
+    <input id="search" type="search" class="input max-w-md flex-1" placeholder="Search" title="Press / to search" autocomplete="off" spellcheck="false">
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <button id="btnNew" class="btn-primary">New entry</button>
       <button id="btnImport" class="btn">Import</button>
@@ -119,7 +124,7 @@
         <p class="text-xs text-amber-700 dark:text-amber-400">Anyone who can open the link can read every secret in it. Prefer a private sheet you're signed in to, and never use a public link.</p>
       </form>
       <div class="mt-auto space-y-1 px-1 pt-2 text-xs text-neutral-500 dark:text-neutral-400">
-        <p class="pb-2">Developed by <a class="link" href="https://asifulmamun.info.bd/tools?slug=junior-2fa-local" target="_blank" rel="noopener">Al Mamun (asifulmamun)</a> · <a class="link" href="guide.html" target="_blank">Setup guide</a></p>
+        <p class="pb-2">Developed by <a class="link" href="https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault" target="_blank" rel="noopener">Al Mamun (asifulmamun)</a> · <a class="link" href="guide.html" target="_blank">Setup guide</a></p>
         <p>Templates with the right columns</p>
         <p class="flex gap-3">
           <button class="link" data-template="json">JSON</button>
@@ -142,6 +147,52 @@
       </div>
       <p id="viewMessage" class="mb-4 text-sm" hidden></p>
       <div id="entryGrid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"></div>
+    </main>
+
+    <!-- Password editor view -->
+    <main id="pwView" class="min-w-0 flex-1 overflow-y-auto p-5" hidden>
+      <form id="pwForm" class="card mx-auto max-w-2xl space-y-4" autocomplete="off">
+        <div class="flex items-center gap-2">
+          <h2 id="pwTitleH" class="text-xl font-semibold">New password</h2>
+          <button type="button" id="pwClose" class="btn ml-auto">Back to list</button>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="label" for="pTitle">Title</label>
+            <input id="pTitle" class="input" placeholder="GitHub">
+          </div>
+          <div>
+            <label class="label" for="pUrl">Website — used to match the site</label>
+            <input id="pUrl" class="input" spellcheck="false" placeholder="https://github.com/login">
+          </div>
+        </div>
+        <div>
+          <label class="label" for="pUser">Username or email</label>
+          <input id="pUser" class="input" spellcheck="false" autocomplete="off">
+        </div>
+        <div>
+          <label class="label" for="pPass">Password — required</label>
+          <div class="flex gap-2">
+            <input id="pPass" type="password" class="input font-mono" spellcheck="false" autocomplete="new-password">
+            <button type="button" id="pShow" class="btn shrink-0">Show</button>
+            <button type="button" id="pGen" class="btn shrink-0">Generate</button>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-neutral-600 dark:text-neutral-300">
+            <label class="flex items-center gap-1">Length <input id="pLen" type="number" min="8" max="128" value="20" class="input w-16 py-1"></label>
+            <label class="flex items-center gap-1"><input id="pSym" type="checkbox" checked> Symbols</label>
+            <label class="flex items-center gap-1"><input id="pDig" type="checkbox" checked> Digits</label>
+            <label class="flex items-center gap-1"><input id="pUp" type="checkbox" checked> Capitals</label>
+          </div>
+        </div>
+        <div>
+          <label class="label" for="pNotes">Notes</label>
+          <textarea id="pNotes" rows="2" class="input"></textarea>
+        </div>
+        <p id="pwError" class="text-sm text-red-600" hidden></p>
+        <div class="flex gap-2">
+          <button id="pwSave" type="submit" class="btn-primary">Save to vault</button>
+        </div>
+      </form>
     </main>
 
     <!-- Generator / editor view -->
@@ -315,7 +366,7 @@
 <dialog id="exportDialog" class="dlg">
   <div class="space-y-4">
     <div class="flex items-center">
-      <h3 class="text-lg font-semibold">Export</h3>
+      <h3 class="text-lg font-semibold">Export <span id="exportWhat" class="font-normal text-neutral-500"></span></h3>
       <button class="btn ml-auto" data-close>Close</button>
     </div>
     <fieldset class="space-y-2 text-sm">
@@ -402,7 +453,7 @@
   <form id="settingsForm" class="space-y-4">
     <h3 class="text-lg font-semibold">Settings</h3>
     <div>
-      <label class="label" for="sAutoLock">Auto-lock after inactivity (minutes)</label>
+      <label class="label" for="sAutoLock">Auto-lock after inactivity (minutes, when not remembered)</label>
       <input id="sAutoLock" type="number" min="1" max="240" class="input">
     </div>
     <div>

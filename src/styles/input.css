@@ -2,6 +2,7 @@
 @source "../dashboard.html";
 @source "../js";
 @source "../guide.html";
+@source "../popup.html";
 
 @layer components {
   /* Graphite neutrals, one teal accent (see .claude/skills/unslop and docs/design-system.md). */

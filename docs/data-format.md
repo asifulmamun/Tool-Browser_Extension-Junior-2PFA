@@ -16,6 +16,12 @@
 
 Export wrapper: `{ "format": "2fa-vault", "version": 1, "exportedAt": ISO, "entries": [...] }` (`toExportJson`).
 
+## Password entry
+`{ kind: "password", id, title, url, username, password, notes }`. CSV/Excel columns: `kind, title, url, username,
+password, notes` (`PW_COLS`). Imports also accept browser exports (`name,url,username,password,note`) and
+Bitwarden-style `login_uri, login_username, login_password`. A row with a password and no OTP secret is a password.
+JSON exports may mix both kinds. Sealing applies to `password` the same way as to `secret`.
+
 ## Accepted imports (`parseAny`)
 - This format, a plain array, or a single object.
 - 2FAS plain backup (`services[]` with `otp{}`), Aegis plain backup (`db.entries[]` with `info{}`). Encrypted Aegis backups are rejected with a message.
@@ -55,7 +61,7 @@ script property `ACCESS_KEY` (set by `setupKey`). Otherwise `{"error":"unauthori
 
 ## Templates
 `DEMO_ENTRIES` in `src/js/entries.js` (3 rows: TOTP, TOTP SHA256/8 digits/60 s, HOTP) is exported as
-`junior-2fa-template.json|csv|xlsx` from the Import dialog and the sidebar.
+`junior-2fa-pass-template.json|csv|xlsx` from the Import dialog and the sidebar.
 
 ## CSV export (`toCsv`)
 Columns: `type,issuer,label,secret,algorithm,digits,period,counter,domain,notes,uri`, UTF-8 with BOM, CRLF.

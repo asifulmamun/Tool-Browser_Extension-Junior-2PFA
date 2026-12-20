@@ -1,6 +1,7 @@
 // Entry model: normalize, parse many import formats, build otpauth URIs, CSV I/O.
 import { cleanSecret, isValidBase32 } from './base32.js';
 import { isSealed } from './seal.js';
+import { hostOf } from './match.js';
 
 export const EXPORT_FORMAT = '2fa-vault';
 
@@ -18,6 +19,13 @@ export function normalizeEntry(raw) {
   if (!raw) return null;
   if (typeof raw === 'string') return raw.trim().startsWith('otpauth://') ? parseOtpauth(raw.trim()) : null;
   if (typeof raw !== 'object') return null;
+
+  // Password entries: kind=password, or a password field without an OTP secret.
+  const kindField = String(pick(raw, ['kind', 'entrytype', 'category']) || '').toLowerCase();
+  const pwField = pick(raw, ['password', 'pass', 'pwd', 'passwd', 'loginpassword']);
+  if (kindField === 'password' || (pwField !== undefined && !pick(raw, ['secret', 'secretkey', 'seed', 'totpsecret']))) {
+    return normalizePassword(raw);
+  }
 
   const uri = pick(raw, ['uri', 'otpauth', 'otpauthuri', 'url', 'link']);
   if (typeof uri === 'string' && uri.trim().startsWith('otpauth://')) {
@@ -58,6 +66,24 @@ export function normalizeEntry(raw) {
   if (raw.id) e.id = String(raw.id);
   return e;
 }
+
+function normalizePassword(raw) {
+  const password = pick(raw, ['password', 'pass', 'pwd', 'passwd', 'loginpassword']);
+  if (password === undefined || password === '') return null;
+  const url = String(pick(raw, ['url', 'loginuri', 'website', 'site', 'link', 'uri', 'domain']) || '');
+  const e = {
+    kind: 'password',
+    title: String(pick(raw, ['title', 'name', 'issuer', 'service']) || hostOf(url) || ''),
+    url,
+    username: String(pick(raw, ['username', 'loginusername', 'user', 'login', 'email', 'account', 'label']) || ''),
+    password: String(password),
+    notes: String(pick(raw, ['notes', 'note', 'comment']) || ''),
+  };
+  if (raw.id) e.id = String(raw.id);
+  return e;
+}
+
+export const isPassword = e => e?.kind === 'password';
 
 function normAlgo(a) {
   const k = String(a || 'SHA1').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -175,7 +201,7 @@ export function rowsToObjects(rows) {
   rows = rows.map(r => r.map(v => String(v ?? ''))).filter(r => r.some(v => v.trim() !== ''));
   if (!rows.length) return [];
   const header = rows[0].map(h => h.trim());
-  const looksLikeHeader = header.some(h => /^(secret|key|uri|otpauth|issuer|label|name|account)$/i.test(h.replace(/[\s_-]/g, '')));
+  const looksLikeHeader = header.some(h => /^(secret|key|uri|otpauth|issuer|label|name|account|title|url|username|password|kind)$/i.test(h.replace(/[\s_-]/g, '')));
   if (!looksLikeHeader) {
     // No header: accept a column of otpauth URIs.
     return rows.map(r => r.find(v => v.trim().startsWith('otpauth://')) || null);
@@ -185,19 +211,25 @@ export function rowsToObjects(rows) {
 
 export const CSV_COLS = ['type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes', 'uri'];
 
+/** Password export/template columns. */
+export const PW_COLS = ['kind', 'title', 'url', 'username', 'password', 'notes'];
+const colsFor = entries => (entries.length && entries.every(isPassword) ? PW_COLS : CSV_COLS);
+
 export function toCsv(entries, { omitUri = false } = {}) {
   const esc = v => {
     const s = String(v ?? '');
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const lines = [CSV_COLS.join(',')];
-  for (const e of entries) lines.push(CSV_COLS.map(c => esc(c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c])).join(','));
+  const cols = colsFor(entries);
+  const lines = [cols.join(',')];
+  for (const e of entries) lines.push(cols.map(c => esc(c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c])).join(','));
   return '\uFEFF' + lines.join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
 }
 
 /** Same columns as CSV, for Excel export. */
 export function toRows(entries, { omitUri = false } = {}) {
-  return [CSV_COLS, ...entries.map(e => CSV_COLS.map(c => (c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c] ?? '')))];
+  const cols = colsFor(entries);
+  return [cols, ...entries.map(e => cols.map(c => (c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c] ?? '')))];
 }
 
 /** Normalize already-split rows (e.g. from an .xlsx file). */
@@ -228,9 +260,9 @@ export function parseRemote(text, sourceType) {
   if (sourceType === 'sheet') {
     const rows = parseCsv(t);
     const header = (rows[0] || []).map(h => h.trim().toLowerCase());
-    const unknown = header.filter(h => h && !CSV_COLS.includes(h));
-    if (!header.includes('secret') && !header.includes('uri')) {
-      throw new Error('The sheet must use the template columns (type, issuer, label, secret, …). Download the CSV template and copy its header row.');
+    const unknown = header.filter(h => h && !CSV_COLS.includes(h) && !PW_COLS.includes(h) && h !== 'id');
+    if (!header.includes('secret') && !header.includes('uri') && !header.includes('password')) {
+      throw new Error('The sheet must use the template columns (2FA: type, issuer, label, secret, … / passwords: kind, title, url, username, password, notes). Download a CSV template and copy its header row.');
     }
     const r = parseRows(rows);
     return { ...r, kind: 'sheet', ignoredColumns: unknown };
@@ -252,19 +284,30 @@ export function parseRemote(text, sourceType) {
   return { kind: 'json', entries, skipped };
 }
 
+/** Sample password rows for the templates. */
+export const DEMO_PASSWORDS = [
+  { kind: 'password', title: 'Example mail', url: 'https://mail.example.com/login', username: 'you@example.com', password: 'replace-me-1', notes: 'Demo row, replace with your own' },
+  { kind: 'password', title: 'Example shop', url: 'https://shop.example', username: 'customer-1001', password: 'replace-me-2', notes: '' },
+];
+
 export function toExportJson(entries) {
-  const clean = entries.map(({ id, type, issuer, label, secret, algorithm, digits, period, counter, domain, notes }) =>
-    ({ id, type, issuer, label, secret, algorithm, digits, period, counter, domain, notes }));
+  const clean = entries.map(e => isPassword(e)
+    ? (({ id, kind, title, url, username, password, notes }) => ({ id, kind, title, url, username, password, notes }))(e)
+    : (({ id, type, issuer, label, secret, algorithm, digits, period, counter, domain, notes }) =>
+      ({ id, type, issuer, label, secret, algorithm, digits, period, counter, domain, notes }))(e));
   return JSON.stringify({ format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), entries: clean }, null, 2);
 }
 
 export function sameEntry(a, b) {
+  if (isPassword(a) || isPassword(b)) {
+    return isPassword(a) && isPassword(b) && hostOf(a.url) === hostOf(b.url) && (a.username || '') === (b.username || '') && (a.title || '') === (b.title || '');
+  }
   return cleanSecret(a.secret) === cleanSecret(b.secret) && (a.issuer || '') === (b.issuer || '') && (a.label || '') === (b.label || '');
 }
 
 /** Lowercase haystack for search. */
 export function searchText(e) {
-  return [e.issuer, e.label, e.domain, e.notes].join(' ').toLowerCase();
+  return [e.issuer, e.label, e.domain, e.notes, e.title, e.url, e.username].join(' ').toLowerCase();
 }
 
 export function matches(e, query) {

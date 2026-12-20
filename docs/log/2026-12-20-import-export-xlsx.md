@@ -18,3 +18,7 @@
 **Update 6:** JSON/API sources can use GET or POST with an optional body (`requestOptions`). 22/22 tests.
 
 **Update 7:** sealed secrets (export option, Seal a secret tool, source passphrase, sealed import), Apps Script bridge with access key and split tabs, setup guide page with drawn step pictures, author credit (Al Mamun, asifulmamun) in manifest, UI, README, LICENSE. 23/23 tests.
+
+**Update 8:** renamed to Junior 2FA Pass Local Vault (slug junior-2fa-pass-local-vault); Passwords section (model, editor, generator, import/export/templates/sealing); toolbar popup with per-site copy/fill (activeTab + scripting, host match guard); background script removed; PRIVACY.md and store checklist; CSS no longer minified for store review. 25/25 tests.
+
+**Update 9:** "Remember until the browser closes" (data key in storage.session, no background), popup and dashboard skip the password when remembered, Lock forgets; popup checks live sources on every click (parallel). 26/26 tests.

@@ -17,7 +17,7 @@ _Last updated: 2026-12-20_
 There is no backend, database or server. All data stays in the browser profile.
 
 ## Architecture overview
-See [architecture.md](architecture.md). In short: `background.js` only opens the dashboard tab;
+See [architecture.md](architecture.md). In short: the toolbar popup (`popup.html`) handles per-site copy/fill;
 `dashboard.html` + `js/app.js` do everything while that tab is open; pure logic lives in small
 modules (`otp`, `base32`, `qr`, `entries`, `vault`, `sources`) that also run under Node for tests.
 
@@ -33,8 +33,7 @@ modules (`otp`, `base32`, `qr`, `entries`, `vault`, `sources`) that also run und
 - No lint/format config (no ESLint/Prettier) and no CI workflow.
 - No browser/E2E tests: dashboard UI has never been run in a real browser by the tooling.
 - QR output has not been scanned with a phone; the penalty rule 3 in `src/js/qr.js` is simplified (affects only mask choice, not correctness).
-- `src/background.js` finds an open dashboard via `tabs.query` without the `tabs` permission; the URL may be hidden, so it can open a duplicate tab.
-- Firefox add-on id is a placeholder (`junior-2fa-local@example.com` in `scripts/build.mjs`).
+- Firefox add-on id is a placeholder (`junior-2fa-pass-local-vault@example.com` in `scripts/build.mjs`).
 - Safari build is untested and needs Xcode on macOS.
 - Private Google Sheets rely on `credentials: 'include'`; untested, may fail with third-party cookie blocking.
 
@@ -51,6 +50,8 @@ modules (`otp`, `base32`, `qr`, `entries`, `vault`, `sources`) that also run und
 | Medium | Copied codes stay in the clipboard; nothing clears them. | `src/js/app.js` `copy` |
 | Low | Sheets are fetched with browser cookies (`credentials: 'include'`), so a malicious sheet link could read data the user's Google session can see, limited to the exported CSV of that sheet. | `src/js/sources.js` `analyzeUrl` |
 | Low | Auto-lock uses `setTimeout`; background tabs are throttled so locking can be late. | `src/js/app.js` `resetLockTimer` |
+| Medium | Fill injects into the active tab; guarded by user click, exact host/subdomain match re-checked at fill time, no fill on mismatch. Iframes and multi-step logins are not filled. | `src/js/popup.js` |
+| Medium | "Remember until the browser closes" keeps the data key in `storage.session`; anyone using the unlocked browser can open the vault until it closes or Lock is pressed. Off by default. | `src/js/vault.js` |
 | Low | Recovery key gives full access; it is shown once and must be stored safely by the user. Recovery uses PBKDF2 100k (key has 160 random bits). | `src/js/vault.js` |
 | Low | No unlock attempt throttling (offline brute force is bounded by PBKDF2 cost anyway). | `src/js/vault.js` `Vault.unlock` |
 | Low | Settings (`autoLockMin`) stored unencrypted. Not sensitive. | `src/js/app.js` settings handlers |

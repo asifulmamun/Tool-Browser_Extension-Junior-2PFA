@@ -24,14 +24,19 @@ async function keyFor(passphrase, salt) {
   return key;
 }
 
+/** Seal any text (a password, for example). */
+export async function sealText(text, passphrase, salt = newSealSalt()) {
+  if (!passphrase) throw new Error('Enter a passphrase');
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(passphrase, salt), new TextEncoder().encode(String(text))));
+  return [PREFIX, salt, b64u(iv), b64u(ct)].join('.');
+}
+
 /** Seal one Base32 secret. Reuse one salt for a batch so the key is derived once. */
 export async function sealSecret(secret, passphrase, salt = newSealSalt()) {
-  if (!passphrase) throw new Error('Enter a passphrase');
   const clean = cleanSecret(secret);
   if (!isValidBase32(clean)) throw new Error('Not a valid Base32 secret');
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(passphrase, salt), new TextEncoder().encode(clean)));
-  return [PREFIX, salt, b64u(iv), b64u(ct)].join('.');
+  return sealText(clean, passphrase, salt);
 }
 
 export async function unsealSecret(sealed, passphrase) {
@@ -46,15 +51,20 @@ export async function unsealSecret(sealed, passphrase) {
 
 /** Unseal entries in place. Throws if a passphrase is needed but missing or wrong. */
 export async function unsealEntries(entries, passphrase) {
-  const sealed = entries.filter(e => isSealed(e.secret));
+  const sealed = entries.filter(e => isSealed(e.secret) || isSealed(e.password));
   if (!sealed.length) return entries;
   if (!passphrase) throw new Error('This data has sealed secrets. Enter its passphrase.');
-  for (const e of sealed) e.secret = await unsealSecret(e.secret, passphrase);
+  for (const e of sealed) {
+    if (isSealed(e.secret)) e.secret = await unsealSecret(e.secret, passphrase);
+    if (isSealed(e.password)) e.password = await unsealSecret(e.password, passphrase);
+  }
   return entries;
 }
 
 /** Copies of entries with sealed secrets (one salt for the batch). */
 export async function sealEntries(entries, passphrase) {
   const salt = newSealSalt();
-  return Promise.all(entries.map(async e => ({ ...e, secret: await sealSecret(e.secret, passphrase, salt) })));
+  return Promise.all(entries.map(async e => (e.kind === 'password'
+    ? { ...e, password: await sealText(e.password, passphrase, salt) }
+    : { ...e, secret: await sealSecret(e.secret, passphrase, salt) })));
 }

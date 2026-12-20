@@ -9,6 +9,7 @@ description: Use when changing how data is stored or encrypted (src/js/vault.js)
 - KDF: PBKDF2-SHA256, `PBKDF2_ITERATIONS = 600000`, 16-byte salt; cipher AES-256-GCM, 12-byte IV fresh per save.
 - Keys are non-extractable; the key and data live only in the dashboard tab (`Vault` instance).
 - `Vault.create` → `{vault, recoveryKey}`, `Vault.unlock` (throws `Wrong password`), `save`, `changePassword` (re-wraps the data key; recovery keeps working), `lock`, `destroy`.
+- Remember: `vault.remember()` stores the raw data key (base64) in `storage.session` (`sessionStore`), `Vault.fromSession()`, `Vault.forgetSession()`; Lock, auto-lock, recovery and destroy forget it.
 - Tests swap storage with `setStorage()`; see `tests/data.test.mjs`.
 - Changing the format: bump `v`, keep reading old records, add a migration test.
 - Never store secrets in `settings` or any other key.
