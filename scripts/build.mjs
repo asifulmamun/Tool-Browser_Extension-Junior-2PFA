@@ -4,17 +4,20 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } fr
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipDir } from './zip.mjs';
+import { manifestVersion } from './version.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const src = join(root, 'src');
 const dist = join(root, 'dist');
 
+const VNAME = manifestVersion(pkg.version).name;
+
 const base = {
   manifest_version: 3,
   name: 'Junior 2PFA',
   short_name: 'Junior 2PFA',
-  version: pkg.version,
+  version: manifestVersion(pkg.version).version,
   description: 'Local password and 2FA vault: encrypted storage, live TOTP/HOTP codes, site popup with copy and fill, JSON and Google Sheets sources.',
   icons: { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' },
   action: { default_title: 'Junior 2PFA', default_popup: 'popup.html', default_icon: { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' } },
@@ -28,8 +31,9 @@ const base = {
 };
 
 const TARGETS = {
-  chrome: m => ({ ...m, minimum_chrome_version: '116' }),
-  edge: m => ({ ...m, minimum_chrome_version: '116' }),
+  // version_name shows the full label (for example 1.0.0-lts) in Chrome and Edge; Firefox and Safari use version only.
+  chrome: m => ({ ...m, minimum_chrome_version: '116', ...(VNAME ? { version_name: VNAME } : {}) }),
+  edge: m => ({ ...m, minimum_chrome_version: '116', ...(VNAME ? { version_name: VNAME } : {}) }),
   firefox: m => ({
     ...m,
     browser_specific_settings: {

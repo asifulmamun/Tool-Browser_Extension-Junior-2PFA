@@ -23,10 +23,13 @@ Icons: `python3 scripts/make-icons.py src/icons` regenerates the PNGs.
 
 ## GitHub releases
 
-- `.github/workflows/ci.yml`: `pnpm test` and `pnpm build:all` on every push to `main` and every pull request.
+- `.github/workflows/ci.yml`: `pnpm test` and `pnpm build:all` on pull requests and by hand only; a push to `main` runs nothing.
 - `.github/workflows/release.yml`: on a pushed tag `v*` (or run by hand with a tag), checks the tag equals
   `v` + `package.json` version, runs the tests, builds all four targets and attaches `dist/*.zip` to a GitHub Release
   with generated notes.
 - Bump with `npm version patch|minor|major` (updates `package.json`, commits and tags), then `git push --follow-tags`.
   The manifest version comes from `package.json`, so the zips and the stores always match the tag.
+- Pre-release tags (`v1.0.0-1`, `v1.0.0-lts`, `v2.0.0-beta.2`) are published as GitHub pre-releases.
+  `scripts/version.mjs` maps the semver to a numeric manifest `version` and keeps the label as `version_name`
+  for Chrome and Edge (Firefox and Safari use `version` only).
 

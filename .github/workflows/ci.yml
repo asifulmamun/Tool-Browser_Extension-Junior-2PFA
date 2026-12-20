@@ -1,10 +1,10 @@
-# Runs the tests and all four builds on every push and pull request.
+# Runs the tests and all four builds on pull requests (and by hand). Pushing to main runs nothing;
+# builds and releases happen only when a version tag is pushed (release.yml).
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

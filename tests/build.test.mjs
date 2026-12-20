@@ -1,5 +1,6 @@
 // Runs the real build for every browser and checks each output folder and zip.
 import { test } from 'node:test';
+import { manifestVersion } from '../scripts/version.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -18,7 +19,7 @@ test('build:all produces a loadable folder and a store zip per browser', async (
     const m = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     assert.equal(m.manifest_version, 3, t);
     assert.equal(m.name, 'Junior 2PFA');
-    assert.equal(m.version, pkg.version);
+    assert.equal(m.version, manifestVersion(pkg.version).version);
     assert.ok(m.short_name.length <= 12, 'short_name fits Chrome limit');
     assert.deepEqual(m.permissions, ['storage', 'activeTab', 'scripting'], 'only storage, activeTab, scripting');
     assert.ok(!m.host_permissions, 'no fixed host permissions');
@@ -45,4 +46,12 @@ test('build:all produces a loadable folder and a store zip per browser', async (
     assert.ok(zip.names().every(n => !/^(docs|\.claude|\.github|tests|scripts|node_modules)\/|AGENTS|CLAUDE/.test(n)), `${t}: agent files leaked`);
     assert.ok(zip.has('styles/tailwind.css') && (await zip.text('styles/tailwind.css')).length > 1000);
   }
+});
+
+test('package versions map to valid manifest versions (pre-release tags too)', () => {
+  assert.deepEqual(manifestVersion('1.0.0'), { version: '1.0.0' });
+  assert.deepEqual(manifestVersion('1.0.0-1'), { version: '1.0.0.1', name: '1.0.0-1' });
+  assert.deepEqual(manifestVersion('1.0.0-lts'), { version: '1.0.0', name: '1.0.0-lts' });
+  assert.deepEqual(manifestVersion('2.1.0-lts.3'), { version: '2.1.0.3', name: '2.1.0-lts.3' });
+  assert.throws(() => manifestVersion('v1.0'));
 });

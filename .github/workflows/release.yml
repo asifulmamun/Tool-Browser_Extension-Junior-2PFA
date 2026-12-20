@@ -51,6 +51,8 @@ jobs:
           tag_name: ${{ env.TAG }}
           name: Junior 2PFA ${{ env.TAG }}
           generate_release_notes: true
+          # A tag with a label (v1.0.0-1, v1.0.0-lts, v2.0.0-beta.2) is published as a pre-release.
+          prerelease: ${{ contains(env.TAG, '-') }}
           body: |
             Download the zip for your browser below.
 

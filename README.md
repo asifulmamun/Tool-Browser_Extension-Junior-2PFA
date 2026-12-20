@@ -147,7 +147,7 @@ Every version has ready-made zips for Chrome, Edge, Firefox and Safari on the
 
 | Workflow | Runs when | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | every push to `main` and every pull request | `pnpm test` and `pnpm build:all` |
+| `.github/workflows/ci.yml` | every pull request, or by hand (Actions → CI → Run workflow) | `pnpm test` and `pnpm build:all` |
 | `.github/workflows/release.yml` | a tag `v*` is pushed (or run by hand with a tag) | checks the tag matches `package.json`, tests, builds, attaches the four zips to a GitHub Release |
 
 ### First release (maintainers)
@@ -162,7 +162,7 @@ Every version has ready-made zips for Chrome, Edge, Firefox and Safari on the
    git push -u origin main
    ```
 
-   The **Actions** tab shows CI running the tests and builds.
+   Pushing to `main` runs nothing. Builds and releases happen only for version tags.
 
 2. Tag the version that is already in `package.json` (1.0.0):
 
@@ -176,14 +176,28 @@ Every version has ready-made zips for Chrome, Edge, Firefox and Safari on the
 
 ### About version tags
 
-A tag is a name such as `v1.0.1` fixed to one commit. Pushing a tag that starts with `v` is what starts
-the Release workflow; pushing commits alone never makes a release. The tag must be `v` + the `version` in
-`package.json` (`1.0.1` → `v1.0.1`), and each version is released once. Useful commands:
+A tag is a name such as `v1.0.1` fixed to one commit. Pushing a tag that starts with `v` is the only thing
+that builds and publishes a release; pushing commits to `main` does not. The tag must be `v` + the
+`version` in `package.json`, and each version is released once.
+
+| Tag | package.json version | Release type | manifest `version` (`version_name` in Chrome/Edge) |
+|---|---|---|---|
+| `v1.0.0` | `1.0.0` | normal | `1.0.0` |
+| `v1.0.1` | `1.0.1` | normal | `1.0.1` |
+| `v1.0.0-1` | `1.0.0-1` | pre-release | `1.0.0.1` (`1.0.0-1`) |
+| `v1.0.0-lts` | `1.0.0-lts` | pre-release | `1.0.0` (`1.0.0-lts`) |
+| `v2.0.0-beta.2` | `2.0.0-beta.2` | pre-release | `2.0.0.2` (`2.0.0-beta.2`) |
+
+Browsers accept only numbers in a manifest version, so `scripts/version.mjs` turns a label like `-lts`
+into a plain number version and keeps the full label as `version_name` for Chrome and Edge. A tag with a
+`-` is published on GitHub as a pre-release. Useful commands:
 
 ```bash
-git tag                          # list tags
-npm version patch                # 1.0.0 -> 1.0.1, commit + tag v1.0.1 in one step
-git push --follow-tags           # push the commit and its tag
+git tag                                  # list tags
+npm version patch                        # 1.0.0 -> 1.0.1, commit + tag v1.0.1
+npm version 1.0.0-lts                    # any exact version, for example an LTS label
+npm version prerelease --preid=beta      # 1.0.1 -> 1.0.2-beta.0, then 1.0.2-beta.1 ...
+git push --follow-tags                   # push the commit and its tag: this starts the release
 git tag -d v1.0.1 && git push origin :refs/tags/v1.0.1   # remove a wrong tag (local and on GitHub)
 ```
 
@@ -198,6 +212,9 @@ Commit all changes first: `npm version` stops on a dirty working tree. The manif
 `package.json`, so the zips and the stores always match the tag.
 
 ### If the release fails
+
+- **Test "there is no background script" fails:** an old `src/background.js` is still in the repository
+  from an earlier version. Remove it: `git rm src/background.js`, commit, and tag again.
 
 - **Permission or 403 error in the release step:** Settings → Actions → General → Workflow permissions →
   **Read and write permissions** → Save. Then Actions → Release → **Run workflow**, enter the tag (for example `v1.0.0`).

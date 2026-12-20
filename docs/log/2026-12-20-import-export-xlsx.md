@@ -30,3 +30,5 @@
 **Update 12:** renamed to **Junior 2PFA** (slug `junior-2pfa`, zips `junior-2pfa-<browser>-v<version>.zip`, credit URL `https://asifulmamun.info.bd/tools?slug=junior-2pfa`). New logo from the author in `docs/assets/` (source + README size); `scripts/make-icons.py` now cuts the padlock mark from it onto a white rounded tile (Pillow). README shows the logo and has a Screenshots section waiting for real screenshots in `docs/screenshots/`.
 
 **Update 13:** README "Releases" section now walks through the first GitHub release, later versions with `npm version`, and the two common release errors.
+
+**Update 14:** CI no longer runs on pushes to `main` (pull requests and manual runs only); releases only from `v*` tags. Pre-release tags supported (`scripts/version.mjs`, `version_name`, GitHub pre-release flag); new test for the version mapping (27 tests). README explains tags and the leftover `src/background.js` failure.
