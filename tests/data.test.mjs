@@ -42,10 +42,11 @@ test('google sheet link detection', () => {
   assert.throws(() => analyzeUrl('http://example.com/a.json'));
 });
 
-test('vault encrypt / unlock / wrong password', async () => {
+test('vault encrypt / unlock / wrong password / recovery key', async () => {
   const mem = new Map();
   setStorage({ get: async k => mem.get(k), set: async (k, v) => mem.set(k, structuredClone(v)), remove: async k => mem.delete(k) });
-  const v = await Vault.create('correct horse');
+  const { vault: v, recoveryKey } = await Vault.create('correct horse');
+  assert.match(recoveryKey, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
   v.data.entries.push({ id: '1', secret: 'JBSWY3DPEHPK3PXP' });
   await v.save();
   assert.ok(!JSON.stringify(mem.get('vault')).includes('JBSWY3DPEHPK3PXP'));
@@ -55,6 +56,30 @@ test('vault encrypt / unlock / wrong password', async () => {
   await u.changePassword('new pass 123');
   await assert.rejects(Vault.unlock('correct horse'));
   assert.equal((await Vault.unlock('new pass 123')).data.entries.length, 1);
+  // Forgot password: recovery key (any case/spacing) sets a new one; data intact.
+  await assert.rejects(Vault.recover('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH', 'x'), /Wrong recovery key/);
+  const r = await Vault.recover(recoveryKey.toLowerCase().replace(/-/g, ' '), 'after recovery');
+  assert.equal(r.data.entries[0].secret, 'JBSWY3DPEHPK3PXP');
+  assert.equal((await Vault.unlock('after recovery')).data.entries.length, 1);
+  await assert.rejects(Vault.unlock('new pass 123'));
+  // Renewing the recovery key retires the old one.
+  const fresh = await r.renewRecoveryKey();
+  await assert.rejects(Vault.recover(recoveryKey, 'y'), /Wrong recovery key/);
+  assert.equal((await Vault.recover(fresh, 'z')).data.entries.length, 1);
+});
+
+test('v1 vault migrates to v2 on unlock', async () => {
+  const mem = new Map();
+  setStorage({ get: async k => mem.get(k), set: async (k, v) => mem.set(k, structuredClone(v)), remove: async k => mem.delete(k) });
+  const { deriveKey, encryptJson } = await import('../src/js/vault.js');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey('old pw', salt, 1000);
+  mem.set('vault', { v: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: 1000, salt: btoa(String.fromCharCode(...salt)) }, ...(await encryptJson(key, { entries: [{ id: 'a', secret: 'JBSWY3DPEHPK3PXP' }], sources: [] })) });
+  const v = await Vault.unlock('old pw');
+  assert.equal(v.data.entries.length, 1);
+  assert.equal(mem.get('vault').v, 2);
+  assert.equal(v.hasRecovery, false);
+  assert.equal((await Vault.unlock('old pw')).data.entries[0].id, 'a');
 });
 
 import { writeXlsx, readXlsx } from '../src/js/xlsx.js';
@@ -110,4 +135,54 @@ test('live sources accept only the template formats', () => {
   assert.equal(sheet.entries.length, 3); assert.equal(sheet.kind, 'sheet');
   assert.throws(() => parseRemote('Name,Code\nA,B', 'sheet'), /template columns/);
   assert.throws(() => analyzeUrl('https://example.com/codes.csv'), /Google Sheets/);
+});
+
+import { parseHeaders, headersToText } from '../src/js/sources.js';
+
+test('custom headers for JSON links', () => {
+  const h = parseHeaders('Authorization: Bearer abc:123\n\n  X-Api-Key :  k1 ');
+  assert.deepEqual(h, [['Authorization', 'Bearer abc:123'], ['X-Api-Key', 'k1']]);
+  assert.equal(headersToText(h), 'Authorization: Bearer abc:123\nX-Api-Key: k1');
+  assert.throws(() => parseHeaders('no colon here'), /Name: value/);
+  assert.throws(() => parseHeaders('Bad Name: x'), /not a valid header name/);
+  assert.throws(() => parseHeaders('Cookie: a=b'), /does not allow/);
+  assert.deepEqual(parseHeaders(''), []);
+  const a = analyzeUrl('https://script.google.com/macros/s/AKfy/exec?key=x');
+  assert.equal(a.type, 'url');
+  assert.ok(a.origins.includes('https://script.googleusercontent.com/*'));
+});
+
+import { requestOptions } from '../src/js/sources.js';
+
+test('request options for API links (GET/POST, headers, body)', () => {
+  const g = requestOptions({ headers: [['Authorization', 'Bearer t']] });
+  assert.equal(g.method, 'GET'); assert.equal(g.body, undefined);
+  assert.equal(g.headers.get('authorization'), 'Bearer t'); assert.equal(g.headers.get('accept'), 'application/json');
+  const p = requestOptions({ method: 'POST', body: '{"vault":"team"}' });
+  assert.equal(p.method, 'POST'); assert.equal(p.body, '{"vault":"team"}');
+  assert.equal(p.headers.get('content-type'), 'application/json');
+  const t = requestOptions({ method: 'POST', body: 'key=1', headers: [['Content-Type', 'application/x-www-form-urlencoded']] });
+  assert.equal(t.headers.get('content-type'), 'application/x-www-form-urlencoded');
+  assert.equal(analyzeUrl('https://api.example.com/v1/codes?team=a').type, 'url');
+});
+
+import { sealSecret, unsealEntries, sealEntries, isSealed } from '../src/js/seal.js';
+
+test('sealed secrets: seal, parse in all formats, unseal', async () => {
+  const s = await sealSecret('jbsw y3dp ehpk 3pxp', 'team pass');
+  assert.ok(isSealed(s) && !s.includes('JBSWY3DPEHPK3PXP'));
+  const sealed = await sealEntries(DEMO_ENTRIES, 'team pass');
+  for (const text of [toCsv(sealed, { omitUri: true }), toExportJson(sealed)]) {
+    const r = parseAny(text);
+    assert.equal(r.entries.length, 3);
+    assert.ok(r.entries.every(e => isSealed(e.secret)));
+    await assert.rejects(unsealEntries(structuredClone(r.entries)), /passphrase/);
+    await assert.rejects(unsealEntries(structuredClone(r.entries), 'nope'), /Wrong passphrase/);
+    await unsealEntries(r.entries, 'team pass');
+    assert.deepEqual(r.entries.map(e => e.secret), DEMO_ENTRIES.map(e => e.secret));
+  }
+  const live = parseRemote(toCsv(sealed, { omitUri: true }).replace(/^\uFEFF/, ''), 'sheet');
+  assert.ok(isSealed(live.entries[0].secret));
+  assert.ok(!toCsv(sealed, { omitUri: true }).includes('otpauth://'));
+  assert.throws(() => parseRemote('{"error":"unauthorized"}', 'url'), /refused/);
 });

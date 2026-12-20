@@ -27,11 +27,51 @@
     <div id="pw2Wrap" hidden>
       <label class="label" for="pw2">Repeat password</label>
       <input id="pw2" type="password" class="input" autocomplete="new-password">
-      <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">Your codes are encrypted with this password. If you forget it, the saved data can't be recovered, so keep an exported backup somewhere safe.</p>
+      <p class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">Your codes are encrypted with this password. Next you'll get a recovery key, the only way back in if you forget it.</p>
     </div>
     <p id="lockError" class="text-sm text-red-600" hidden></p>
     <button id="lockBtn" type="submit" class="btn-primary w-full justify-center py-2">Unlock</button>
+    <p id="lockLinks" class="flex justify-between text-sm" hidden>
+      <button type="button" id="btnForgot" class="link">Forgot password?</button>
+      <button type="button" id="btnStartOver" class="text-neutral-500 hover:text-red-600 dark:text-neutral-400">Start over</button>
+    </p>
   </form>
+
+  <form id="recoverForm" class="card w-full max-w-sm space-y-4" hidden>
+    <div>
+      <h1 class="text-xl font-semibold">Reset your password</h1>
+      <p class="text-sm text-neutral-500">Enter the recovery key you saved when you created the vault.</p>
+    </div>
+    <div>
+      <label class="label" for="rKey">Recovery key</label>
+      <input id="rKey" class="input font-mono uppercase" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+    </div>
+    <div>
+      <label class="label" for="rPw1">New master password</label>
+      <input id="rPw1" type="password" class="input" autocomplete="new-password" required minlength="8">
+      <input id="rPw2" type="password" class="input mt-2" autocomplete="new-password" placeholder="Repeat new password" required>
+    </div>
+    <p id="recoverError" class="text-sm text-red-600" hidden></p>
+    <button id="recoverBtn" type="submit" class="btn-primary w-full justify-center py-2">Reset password and unlock</button>
+    <p class="text-sm"><button type="button" id="btnBackToUnlock" class="link">Back to unlock</button></p>
+    <p class="text-xs text-neutral-500 dark:text-neutral-400">No recovery key? Use "Start over" to empty the vault, then import a backup. Live Google Sheet and JSON sources keep their data; only their links need adding again.</p>
+  </form>
+</section>
+
+<!-- Recovery key dialog -->
+<dialog id="recoveryDialog" class="dlg">
+  <div class="space-y-4">
+    <h3 class="text-lg font-semibold">Save your recovery key</h3>
+    <p class="text-sm text-neutral-600 dark:text-neutral-300">If you forget your master password, this key is the only way to unlock your codes. Keep it on paper or in a password manager, away from this computer. It's shown only now.</p>
+    <p id="recoveryKeyText" class="select-all rounded-lg bg-neutral-100 p-3 text-center font-mono text-base tracking-wide break-all dark:bg-neutral-800"></p>
+    <div class="flex gap-2">
+      <button id="btnCopyRecovery" class="btn">Copy</button>
+      <button id="btnDownloadRecovery" class="btn">Download .txt</button>
+    </div>
+    <label class="flex items-center gap-2 text-sm"><input id="recoverySaved" type="checkbox"> I saved my recovery key</label>
+    <button id="btnRecoveryDone" class="btn-primary w-full justify-center" disabled>Done</button>
+  </div>
+</dialog>
 </section>
 
 <!-- Main app -->
@@ -61,11 +101,25 @@
         <p class="text-sm font-semibold">Add a source</p>
         <input id="srcUrl" class="input" type="url" placeholder="Google Sheet or JSON link (https)" required>
         <input id="srcName" class="input" placeholder="Name (optional)">
+        <input id="srcPass" class="input" type="password" autocomplete="off" placeholder="Passphrase for sealed secrets (optional)">
+        <details id="srcHeadersWrap" class="text-sm">
+          <summary class="cursor-pointer text-neutral-600 dark:text-neutral-300">Request options (JSON / API links)</summary>
+          <label class="label mt-2" for="srcMethod">Method</label>
+          <select id="srcMethod" class="input"><option>GET</option><option>POST</option></select>
+          <label class="label mt-2" for="srcHeaders">Custom headers</label>
+          <textarea id="srcHeaders" rows="3" class="input font-mono text-xs" spellcheck="false" placeholder="Authorization: Bearer your-token&#10;X-Api-Key: your-key"></textarea>
+          <div id="srcBodyWrap" hidden>
+            <label class="label mt-2" for="srcBody">Request body (POST)</label>
+            <textarea id="srcBody" rows="3" class="input font-mono text-xs" spellcheck="false" placeholder='{"vault": "team"}'></textarea>
+          </div>
+          <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Headers one per line. The server must answer with JSON in the template format. Stored encrypted in the vault.</p>
+        </details>
         <p id="srcHint" class="text-xs text-neutral-500"></p>
         <button class="btn-primary w-full justify-center" type="submit">Add source</button>
         <p class="text-xs text-amber-700 dark:text-amber-400">Anyone who can open the link can read every secret in it. Prefer a private sheet you're signed in to, and never use a public link.</p>
       </form>
       <div class="mt-auto space-y-1 px-1 pt-2 text-xs text-neutral-500 dark:text-neutral-400">
+        <p class="pb-2">Developed by <a class="link" href="https://asifulmamun.info.bd/tools?slug=junior-2fa-local" target="_blank" rel="noopener">Al Mamun (asifulmamun)</a> · <a class="link" href="guide.html" target="_blank">Setup guide</a></p>
         <p>Templates with the right columns</p>
         <p class="flex gap-3">
           <button class="link" data-template="json">JSON</button>
@@ -244,6 +298,7 @@
     </div>
     <details class="text-sm text-neutral-600 dark:text-neutral-300">
       <summary class="cursor-pointer font-medium text-neutral-900 dark:text-neutral-100">Use it as a live source instead</summary>
+      <p class="mt-2 rounded-lg bg-teal-50 p-2 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200">Most private: a Google Sheet that is never shared, read through an Apps Script key link, with sealed secrets. <a class="link" href="guide.html" target="_blank">Open the setup guide</a> · <button class="link" id="btnAppsScript">Download Apps Script</button> · <button class="link" id="btnSealTool">Seal a secret</button></p>
       <ol class="mt-2 list-decimal space-y-1 pl-5">
         <li>Google Sheet: download the CSV template, upload it to Google Drive and open it with Google Sheets. Keep the header row and fill in your rows.</li>
         <li>Click Share. Either keep it private and stay signed in to Google in this browser, or set General access to "Anyone with the link" as Viewer. Then paste the sheet's link in "Add a source".</li>
@@ -268,6 +323,14 @@
       <div id="exportSources" class="max-h-56 space-y-1 overflow-y-auto"></div>
       <p class="text-xs text-neutral-500 dark:text-neutral-400">Ticked sources are merged into one file and duplicates are removed. Live sources that aren't loaded yet are fetched first.</p>
     </fieldset>
+    <div class="space-y-2 text-sm">
+      <label class="flex items-center gap-2"><input id="exportSeal" type="checkbox"> Seal secrets with a passphrase (for a shared sheet or JSON)</label>
+      <div id="exportSealWrap" class="space-y-2" hidden>
+        <input id="exportPass1" type="password" class="input" autocomplete="new-password" placeholder="Passphrase (12+ characters)">
+        <input id="exportPass2" type="password" class="input" autocomplete="new-password" placeholder="Repeat passphrase">
+        <p class="text-xs text-neutral-500 dark:text-neutral-400">The file then has no readable secrets or otpauth links. Give the same passphrase when you add it as a source or import it.</p>
+      </div>
+    </div>
     <div>
       <p class="label">Format</p>
       <div class="grid grid-cols-3 gap-2">
@@ -278,6 +341,60 @@
     </div>
     <p class="text-xs text-amber-700 dark:text-amber-400">The file holds your secrets in plain text. Anyone who gets it can make your codes, so keep it somewhere safe.</p>
   </div>
+</dialog>
+
+<!-- Edit live source dialog -->
+<dialog id="sourceDialog" class="dlg">
+  <form id="sourceForm" class="space-y-4">
+    <h3 class="text-lg font-semibold">Edit source</h3>
+    <div>
+      <label class="label" for="eName">Name</label>
+      <input id="eName" class="input" required>
+    </div>
+    <div>
+      <p class="label">Link</p>
+      <p id="eUrl" class="break-all font-mono text-xs text-neutral-500 dark:text-neutral-400"></p>
+      <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">To use a different link, remove this source and add the new one.</p>
+    </div>
+    <div>
+      <label class="label" for="ePass">Passphrase for sealed secrets</label>
+      <input id="ePass" type="password" class="input" autocomplete="off" placeholder="Leave empty if the secrets are not sealed">
+    </div>
+    <div id="eHeadersWrap">
+      <label class="label" for="eMethod">Method</label>
+      <select id="eMethod" class="input mb-2"><option>GET</option><option>POST</option></select>
+      <label class="label" for="eHeaders">Custom headers</label>
+      <textarea id="eHeaders" rows="4" class="input font-mono text-xs" spellcheck="false" placeholder="Authorization: Bearer your-token"></textarea>
+      <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">One "Name: value" per line. Leave empty for none.</p>
+      <div id="eBodyWrap" hidden>
+        <label class="label mt-2" for="eBody">Request body (POST)</label>
+        <textarea id="eBody" rows="3" class="input font-mono text-xs" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <p id="sourceError" class="text-sm text-red-600" hidden></p>
+    <div class="flex gap-2">
+      <button type="submit" class="btn-primary">Save</button>
+      <button type="button" class="btn" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Seal a secret dialog -->
+<dialog id="sealDialog" class="dlg">
+  <form id="sealForm" class="space-y-4">
+    <div class="flex items-center">
+      <h3 class="text-lg font-semibold">Seal a secret</h3>
+      <button type="button" class="btn ml-auto" data-close>Close</button>
+    </div>
+    <p class="text-sm text-neutral-600 dark:text-neutral-300">Paste a Base32 secret and your source passphrase. Put the sealed text in the sheet's "secret" column. Nothing leaves this page.</p>
+    <input id="sealPass" type="password" class="input" autocomplete="off" placeholder="Source passphrase" required>
+    <input id="sealInput" class="input font-mono" spellcheck="false" autocomplete="off" placeholder="JBSWY3DPEHPK3PXP" required>
+    <button type="submit" class="btn-primary">Seal</button>
+    <div id="sealOutWrap" class="space-y-2" hidden>
+      <p id="sealOut" class="select-all break-all rounded-lg bg-neutral-100 p-3 font-mono text-xs dark:bg-neutral-800"></p>
+      <button type="button" id="btnCopySealed" class="btn">Copy</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Settings dialog -->
@@ -292,6 +409,11 @@
       <label class="label" for="sNewPw">Change master password</label>
       <input id="sNewPw" type="password" class="input" placeholder="New password (leave empty to keep)" autocomplete="new-password">
       <input id="sNewPw2" type="password" class="input mt-2" placeholder="Repeat new password" autocomplete="new-password">
+    </div>
+    <div>
+      <p class="label">Recovery key</p>
+      <p id="recoveryStatus" class="mb-2 text-sm text-neutral-600 dark:text-neutral-300"></p>
+      <button type="button" id="btnNewRecovery" class="btn">Create new recovery key</button>
     </div>
     <p id="settingsError" class="text-sm text-red-600" hidden></p>
     <div class="flex gap-2">

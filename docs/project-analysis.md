@@ -51,6 +51,7 @@ modules (`otp`, `base32`, `qr`, `entries`, `vault`, `sources`) that also run und
 | Medium | Copied codes stay in the clipboard; nothing clears them. | `src/js/app.js` `copy` |
 | Low | Sheets are fetched with browser cookies (`credentials: 'include'`), so a malicious sheet link could read data the user's Google session can see, limited to the exported CSV of that sheet. | `src/js/sources.js` `analyzeUrl` |
 | Low | Auto-lock uses `setTimeout`; background tabs are throttled so locking can be late. | `src/js/app.js` `resetLockTimer` |
+| Low | Recovery key gives full access; it is shown once and must be stored safely by the user. Recovery uses PBKDF2 100k (key has 160 random bits). | `src/js/vault.js` |
 | Low | No unlock attempt throttling (offline brute force is bounded by PBKDF2 cost anyway). | `src/js/vault.js` `Vault.unlock` |
 | Low | Settings (`autoLockMin`) stored unencrypted. Not sensitive. | `src/js/app.js` settings handlers |
 | Info | Remote data is untrusted; rendering escapes it with `esc()` and uses `textContent`. Keep this when editing. | `src/js/app.js` `cardHtml`, `renderSources` |

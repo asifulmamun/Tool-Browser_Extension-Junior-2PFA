@@ -10,3 +10,11 @@
 **Update 2:** Export now has a checkbox per source and merges the ticked ones (duplicates removed, unloaded live sources fetched first). Live sources accept only Google Sheets in the template columns or JSON in the template format (`parseRemote`); direct CSV/Excel links are rejected. Import panel explains private vs "Anyone with the link" sharing. Tests 13/13.
 
 **Update 3:** imports go to the vault or a new named local source (encrypted, with "Merge into vault"); live sources re-fetch on every open/refresh/tab return and are never stored; tests now include a full build of all four browsers and static checks (ids, imports, idle background, no inline scripts). `pnpm test` runs `pnpm css` first. 19/19 pass.
+
+**Update 4:** recovery key (vault v2 with a wrapped data key; v1 migrates on unlock), "Forgot password?" reset flow, "Start over" on the unlock screen, Settings "Create new recovery key". 20/20 tests.
+
+**Update 5:** custom headers for JSON live sources (add form + ✎ edit dialog), Apps Script links allowed, resource policy doc. 21/21 tests.
+
+**Update 6:** JSON/API sources can use GET or POST with an optional body (`requestOptions`). 22/22 tests.
+
+**Update 7:** sealed secrets (export option, Seal a secret tool, source passphrase, sealed import), Apps Script bridge with access key and split tabs, setup guide page with drawn step pictures, author credit (Al Mamun, asifulmamun) in manifest, UI, README, LICENSE. 23/23 tests.

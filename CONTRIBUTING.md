@@ -24,6 +24,9 @@ Node.js 22.2+ and pnpm 10 are required. See [README.md](README.md) for all build
 6. Open a pull request describing what changed, why, and how you tested it (which browsers).
 
 ## Project rules that protect users
+- No background work: the extension runs only while the dashboard is open and in use.
+  See [docs/resource-policy.md](docs/resource-policy.md); pull requests that add background
+  timers, polling or fetches are not accepted.
 - No remote code, CDNs or analytics. Everything ships inside the extension.
 - No new fixed permissions. Site access stays optional and is asked for per site.
 - Secrets never leave the encrypted vault except when the user exports them.

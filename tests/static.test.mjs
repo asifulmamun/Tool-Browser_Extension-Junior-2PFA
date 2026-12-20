@@ -18,7 +18,7 @@ test('every named import in app.js is exported by its module', async () => {
   const app = read('js/app.js');
   for (const [, names, mod] of app.matchAll(/import \{([^}]+)\} from '\.\/([^']+)'/g)) {
     const m = await import(join(src, 'js', mod));
-    for (const n of names.split(',').map(s => s.trim()).filter(Boolean)) assert.ok(n in m, `${mod} has no export ${n}`);
+    for (const n of names.split(',').map(s => s.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(n in m, `${mod} has no export ${n}`);
   }
 });
 

@@ -14,6 +14,8 @@ description: Use before any change in this repo. Hard rules and a pre-change che
   and are requested inside a click handler before any `await` (`src/js/sources.js` `requestAccess`).
 - No remote code: MV3 forbids it; vendor any library locally with its license.
 
+- Resource use: no background work ever (see `docs/resource-policy.md`). New timers/listeners only inside the dashboard, stopped when hidden/locked.
+
 ## Pre-change checklist
 1. Read the relevant doc in `docs/` and skill.
 2. Change the smallest module possible; keep pure logic out of `app.js`.

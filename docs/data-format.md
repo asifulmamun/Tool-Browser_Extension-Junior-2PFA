@@ -33,8 +33,20 @@ Stricter than imports, so a shared sheet or file always matches the templates:
 - Google Sheet: read through Google's CSV export; the header row must use the template columns
   (`type, issuer, label, secret, algorithm, digits, period, counter, domain, notes, uri`), at least `secret` or `uri`.
 - JSON link: must be `{ "format": "2fa-vault", "entries": [...] }` (Export or the JSON template).
+- JSON/API links: any https URL, method GET or POST (`source.method`), optional POST body (`source.body`, JSON gets `Content-Type: application/json`), `Accept: application/json` by default; may carry custom headers (`source.headers = [[name, value]]`, stored in the encrypted vault, edited with ✎). Browser-controlled headers (Cookie, Host, Origin, Sec-*, …) are refused. Google Apps Script web app links (`script.google.com`) are treated as JSON links.
 - Direct `.csv/.tsv/.txt/.xls(x)` links are rejected; import those files locally.
 - A sheet can be private (browser signed in to Google) or shared as "Anyone with the link" (anyone with the link can read the secrets).
+
+## Sealed secrets (`src/js/seal.js`)
+`sealed1.<salt>.<iv>.<ciphertext>` (base64url). Key = PBKDF2-SHA256(passphrase, salt, 200,000) → AES-256-GCM
+over the cleaned Base32 secret. Export seals a batch with one salt and leaves the `uri` column empty.
+`normalizeEntry` accepts sealed values; `unsealEntries(entries, passphrase)` restores them (live sources use
+`source.passphrase`, imports prompt).
+
+## Apps Script bridge (`src/templates/apps-script.gs`)
+Web app returning `{format:"2fa-vault", version:1, entries}` from tab `Codes` (joined by `id` with tab
+`Details` or spreadsheet `DETAILS_SHEET_ID`) only when `key` (POST JSON body, form or query) matches the
+script property `ACCESS_KEY` (set by `setupKey`). Otherwise `{"error":"unauthorized"}`.
 
 ## Excel (`src/js/xlsx.js`)
 `writeXlsx(toRows(entries))` writes one sheet with the same columns as CSV (inline strings, stored zip).

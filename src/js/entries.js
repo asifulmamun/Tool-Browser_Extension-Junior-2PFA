@@ -1,5 +1,6 @@
 // Entry model: normalize, parse many import formats, build otpauth URIs, CSV I/O.
 import { cleanSecret, isValidBase32 } from './base32.js';
+import { isSealed } from './seal.js';
 
 export const EXPORT_FORMAT = '2fa-vault';
 
@@ -35,7 +36,7 @@ export function normalizeEntry(raw) {
   const nested = raw.otp && typeof raw.otp === 'object' ? raw.otp : raw.info && typeof raw.info === 'object' ? raw.info : {};
   const merged = { ...raw, ...nested };
   const secret = pick(merged, ['secret', 'secretkey', 'key', 'seed', 'totpsecret', 'totp']);
-  if (!secret || !isValidBase32(secret)) return null;
+  if (!secret || !(isValidBase32(secret) || isSealed(secret))) return null;
   let type = String(pick(merged, ['tokentype', 'type', 'otptype', 'kind']) || 'totp').toLowerCase();
   type = type === 'hotp' ? 'hotp' : 'totp';
   const site = pick(raw, ['website', 'site', 'domain']);
@@ -44,7 +45,7 @@ export function normalizeEntry(raw) {
     type,
     issuer: String(pick(merged, ['issuer', 'service', 'provider', 'name']) || ''),
     label: String(pick(merged, ['label', 'account', 'username', 'user', 'email', 'login']) || ''),
-    secret: cleanSecret(secret),
+    secret: isSealed(secret) ? String(secret).trim() : cleanSecret(secret),
     algorithm: normAlgo(pick(merged, ['algorithm', 'algo', 'hash'])),
     digits: clampInt(pick(merged, ['digits', 'length']), 6, 6, 10),
     period: clampInt(pick(merged, ['period', 'interval', 'step']), 30, 1, 3600),
@@ -184,19 +185,19 @@ export function rowsToObjects(rows) {
 
 export const CSV_COLS = ['type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes', 'uri'];
 
-export function toCsv(entries) {
+export function toCsv(entries, { omitUri = false } = {}) {
   const esc = v => {
     const s = String(v ?? '');
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [CSV_COLS.join(',')];
-  for (const e of entries) lines.push(CSV_COLS.map(c => esc(c === 'uri' ? buildOtpauth(e) : e[c])).join(','));
+  for (const e of entries) lines.push(CSV_COLS.map(c => esc(c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c])).join(','));
   return '\uFEFF' + lines.join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
 }
 
 /** Same columns as CSV, for Excel export. */
-export function toRows(entries) {
-  return [CSV_COLS, ...entries.map(e => CSV_COLS.map(c => (c === 'uri' ? buildOtpauth(e) : e[c] ?? '')))];
+export function toRows(entries, { omitUri = false } = {}) {
+  return [CSV_COLS, ...entries.map(e => CSV_COLS.map(c => (c === 'uri' ? (omitUri ? '' : buildOtpauth(e)) : e[c] ?? '')))];
 }
 
 /** Normalize already-split rows (e.g. from an .xlsx file). */
@@ -238,6 +239,7 @@ export function parseRemote(text, sourceType) {
   try { j = JSON.parse(t); } catch {
     throw new Error('This link is not JSON. Live links must be a Google Sheet or a JSON file in the template format. Import CSV files locally instead.');
   }
+  if (j && j.error && !j.entries) throw new Error(`The server refused the request: ${String(j.error).slice(0, 80)}. Check the key or headers.`);
   if (!j || j.format !== EXPORT_FORMAT || !Array.isArray(j.entries)) {
     throw new Error('This JSON is not in the template format. Download the JSON template or use Export, and keep its "format" and "entries" fields.');
   }

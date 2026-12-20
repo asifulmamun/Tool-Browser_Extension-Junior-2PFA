@@ -1,7 +1,13 @@
-// Encrypted local vault: PBKDF2-SHA256 (600k) -> AES-256-GCM, stored in extension storage.
+// Encrypted local vault.
+// v2 layout: a random 256-bit data key encrypts the payload (AES-256-GCM). The data key is stored
+// twice, wrapped by a key derived from the master password and by a key derived from the recovery key
+// (both PBKDF2-SHA256). v1 (payload encrypted directly with the password key) is migrated on unlock.
+import { base32Encode, cleanSecret } from './base32.js';
+
 const ext = globalThis.browser ?? globalThis.chrome;
 const STORE_KEY = 'vault';
 export const PBKDF2_ITERATIONS = 600000;
+export const RECOVERY_ITERATIONS = 100000; // recovery key has 160 random bits, so fewer rounds suffice
 
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -21,20 +27,35 @@ export async function deriveKey(password, salt, iterations = PBKDF2_ITERATIONS) 
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-export async function encryptJson(key, obj) {
+async function encryptBytes(key, bytes) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes);
   return { iv: b64(iv), ct: b64(ct) };
 }
-
-export async function decryptJson(key, { iv, ct }) {
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(ct));
-  return JSON.parse(new TextDecoder().decode(pt));
+async function decryptBytes(key, { iv, ct }) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(ct)));
 }
+
+export async function encryptJson(key, obj) {
+  return encryptBytes(key, new TextEncoder().encode(JSON.stringify(obj)));
+}
+export async function decryptJson(key, box) {
+  return JSON.parse(new TextDecoder().decode(await decryptBytes(key, box)));
+}
+
+const importDataKey = raw => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+const newDataKey = () => importDataKey(crypto.getRandomValues(new Uint8Array(32)));
+const kdfInfo = (salt, iterations) => ({ name: 'PBKDF2', hash: 'SHA-256', iterations, salt: b64(salt) });
+
+/** "ABCD-EFGH-…" 32 Base32 characters (160 bits). */
+export function newRecoveryKey() {
+  return base32Encode(crypto.getRandomValues(new Uint8Array(20))).match(/.{4}/g).join('-');
+}
+export const normalizeRecoveryKey = s => cleanSecret(s);
 
 export async function vaultExists() { return !!(await storage.get(STORE_KEY)); }
 
-/** Holds the unlocked key and decrypted data in memory only. */
+/** Holds the unlocked data key and decrypted data in memory only. */
 export class Vault {
   constructor(key, record, data) { this.key = key; this.record = record; this.data = data; }
 
@@ -42,21 +63,69 @@ export class Vault {
   // sources[]: live links only (their data is never stored).
   static emptyData() { return { entries: [], collections: [], sources: [] }; }
 
+  get hasRecovery() { return !!this.record?.recovery; }
+
+  /** Create a vault. Returns { vault, recoveryKey }; show the key to the user once. */
   static async create(password) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const key = await deriveKey(password, salt);
-    const v = new Vault(key, { v: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: PBKDF2_ITERATIONS, salt: b64(salt) } }, Vault.emptyData());
+    const v = new Vault(await newDataKey(), { v: 2 }, Vault.emptyData());
+    await v.wrapWithPassword(password);
+    const recoveryKey = await v.wrapWithRecovery();
     await v.save();
-    return v;
+    return { vault: v, recoveryKey };
   }
 
   static async unlock(password) {
     const record = await storage.get(STORE_KEY);
     if (!record) throw new Error('No vault yet');
-    const key = await deriveKey(password, unb64(record.kdf.salt), record.kdf.iterations);
-    let data;
-    try { data = await decryptJson(key, record); } catch { throw new Error('Wrong password'); }
-    return new Vault(key, record, { ...Vault.emptyData(), ...data });
+    const kek = await deriveKey(password, unb64(record.kdf.salt), record.kdf.iterations);
+    if (record.v !== 2) {
+      // v1: payload encrypted directly with the password key. Migrate to v2 (no recovery key yet).
+      let data;
+      try { data = await decryptJson(kek, record); } catch { throw new Error('Wrong password'); }
+      const v = new Vault(await newDataKey(), { v: 2 }, { ...Vault.emptyData(), ...data });
+      await v.wrapWithPassword(password);
+      await v.save();
+      return v;
+    }
+    let raw;
+    try { raw = await decryptBytes(kek, record.wrap); } catch { throw new Error('Wrong password'); }
+    const key = await importDataKey(raw);
+    return new Vault(key, record, { ...Vault.emptyData(), ...(await decryptJson(key, record)) });
+  }
+
+  /** Unlock with the recovery key and set a new master password. */
+  static async recover(recoveryKey, newPassword) {
+    const record = await storage.get(STORE_KEY);
+    if (!record?.recovery) throw new Error('This vault has no recovery key');
+    const r = record.recovery;
+    const kek = await deriveKey(normalizeRecoveryKey(recoveryKey), unb64(r.kdf.salt), r.kdf.iterations);
+    let raw;
+    try { raw = await decryptBytes(kek, r.wrap); } catch { throw new Error('Wrong recovery key'); }
+    const key = await importDataKey(raw);
+    const v = new Vault(key, record, { ...Vault.emptyData(), ...(await decryptJson(key, record)) });
+    await v.wrapWithPassword(newPassword);
+    await v.save();
+    return v;
+  }
+
+  async wrapWithPassword(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const kek = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+    this.record.kdf = kdfInfo(salt, PBKDF2_ITERATIONS);
+    this.record.wrap = await encryptBytes(kek, await crypto.subtle.exportKey('raw', this.key));
+  }
+
+  /** Create (or replace) the recovery key. Returns it; the caller saves the vault. */
+  async wrapWithRecovery() {
+    const recoveryKey = newRecoveryKey();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const kek = await deriveKey(normalizeRecoveryKey(recoveryKey), salt, RECOVERY_ITERATIONS);
+    this.record.recovery = {
+      kdf: kdfInfo(salt, RECOVERY_ITERATIONS),
+      wrap: await encryptBytes(kek, await crypto.subtle.exportKey('raw', this.key)),
+      createdAt: new Date().toISOString(),
+    };
+    return recoveryKey;
   }
 
   async save() {
@@ -65,11 +134,17 @@ export class Vault {
     await storage.set(STORE_KEY, this.record);
   }
 
+  /** New master password; the recovery key keeps working. */
   async changePassword(newPassword) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    this.key = await deriveKey(newPassword, salt);
-    this.record = { v: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: PBKDF2_ITERATIONS, salt: b64(salt) } };
+    await this.wrapWithPassword(newPassword);
     await this.save();
+  }
+
+  /** Replace the recovery key; the old one stops working. */
+  async renewRecoveryKey() {
+    const k = await this.wrapWithRecovery();
+    await this.save();
+    return k;
   }
 
   lock() { this.key = null; this.data = null; }

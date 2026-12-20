@@ -28,5 +28,10 @@
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22.2"
-  }
+  },
+  "author": {
+    "name": "Al Mamun (asifulmamun)",
+    "url": "https://asifulmamun.info.bd/tools?slug=junior-2fa-local"
+  },
+  "homepage": "https://asifulmamun.info.bd/tools?slug=junior-2fa-local"
 }

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source "../dashboard.html";
 @source "../js";
+@source "../guide.html";
 
 @layer components {
   /* Graphite neutrals, one teal accent (see .claude/skills/unslop and docs/design-system.md). */

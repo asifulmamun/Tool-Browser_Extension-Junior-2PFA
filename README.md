@@ -1,5 +1,7 @@
 # Junior 2FA Local — browser extension
 
+By **Al Mamun (asifulmamun)** · [asifulmamun.info.bd](https://asifulmamun.info.bd/tools?slug=junior-2fa-local) · open source (MIT)
+
 A lightweight 2FA (TOTP/HOTP) manager. Clicking the toolbar icon opens a full-tab
 dashboard. Nothing runs in the background: the background script only reacts to the
 icon click and the browser unloads it when idle, so RAM/CPU use is close to zero
@@ -17,7 +19,7 @@ and select `dist/chrome/`. Click the toolbar icon to open the dashboard.
 
 ## Features
 
-**Light on resources.** Nothing runs until you click the toolbar icon. The background script
+**Light on resources** ([policy](docs/resource-policy.md)). Nothing runs until you click the toolbar icon. The background script
 only opens the dashboard tab and the browser unloads it right away. Codes tick once a second
 only while the tab is visible and unlocked; hidden or closed tabs use no CPU, and nothing is
 fetched in the background.
@@ -32,6 +34,8 @@ algorithm (SHA1/256/512), digits (6/7/8), period, domain and notes. Live `otpaut
   Use **Merge into vault** to fold it into the vault later (duplicates are dropped).
 - Everything local is encrypted with your master password (PBKDF2-SHA256, 600,000 rounds,
   AES-256-GCM) and auto-locks after inactivity (default 5 minutes) or when the tab closes.
+- Forgot the master password? A recovery key, given once when the vault is created, lets you
+  set a new one. "Start over" on the unlock screen empties the vault if you have no key.
 
 **Live sources (Add a source).**
 - A Google Sheet (read through Google's CSV export) or an https link to a JSON file.
@@ -41,7 +45,17 @@ algorithm (SHA1/256/512), digits (6/7/8), period, domain and notes. Live `otpaut
 - They must use the template formats: the sheet's header row uses the template columns, the
   JSON uses the template's `format` and `entries` fields. Direct CSV/Excel links are not used
   as live sources; import those files instead.
+- JSON links can be any https URL or API endpoint (no `.json` ending needed), called with
+  **GET or POST**, optional **custom headers** (for example `Authorization: Bearer …`) and, for
+  POST, a request body. The answer must be JSON in the template format. Add them when adding the source or later with the
+  edit (✎) button; they are stored encrypted in the vault.
 - Read-only. "Save to vault" copies an entry into the local vault.
+- **Sealed secrets:** Export can seal every secret with a passphrase (AES-256-GCM, PBKDF2), and
+  "Seal a secret" seals one at a time. A sealed sheet or JSON shows no usable secret; give the
+  passphrase when adding the source (or importing the file) and the codes work as usual.
+- **Private Google Sheet (recommended):** keep the sheet unshared, add the bundled Apps Script
+  (`src/templates/apps-script.gs`, also under "Download Apps Script"), and call it with a secret
+  access key. See [Private Google Sheet setup](#private-google-sheet-setup).
 
 **Dashboard.** Sources list on the left (All loaded, Local vault, local sources, live sources),
 search by issuer, account, domain or notes (`/` to focus), live codes with a countdown line
@@ -91,8 +105,12 @@ Tailwind CSS v4 is installed locally as a dev dependency and compiled into
 - A browser extension cannot write a JSON file anywhere it likes on your disk. The
   vault lives in the extension's local storage for your browser profile; use
   **Export JSON** to keep a file copy and **Import** to load one.
-- The vault is encrypted with your master password. If you forget it, the data cannot
-  be recovered, so keep an exported backup in a safe place.
+- The vault is encrypted with your master password. When you create it you get a
+  **recovery key** (shown once; Copy or Download .txt). If you forget the password, use
+  "Forgot password?" on the unlock screen with that key to set a new one. Settings can make a
+  new recovery key (the old one stops working). Without the key, "Start over" empties the vault
+  so you can import a backup; live Google Sheet/JSON data is not affected, only their links need
+  adding again.
 - Exported JSON/CSV files and QR codes contain secrets in plain text.
 - Remote sources: anyone who can open the link can read every secret in it. Prefer a
   private Google Sheet shared only with you; the extension sends your browser's Google
@@ -120,6 +138,24 @@ For a Google Sheet, use a header row. Recognised column names include
 `type`, `algorithm`, `digits`, `period`, `counter`, `domain`/`website`, `notes`,
 or a single `uri`/`otpauth` column.
 
+## Private Google Sheet setup
+
+The sheet is never shared. A small Apps Script in it answers only when the request carries your
+access key, and the secrets inside are sealed with your passphrase. The same steps, with pictures,
+are in the extension: **Import › Use it as a live source › Open the setup guide** (`guide.html`).
+
+1. **Seal and export:** Export › tick sources › *Seal secrets with a passphrase* › CSV.
+2. **Sheet:** Google Drive › New › File upload › open with Google Sheets. Rename the tab to `Codes`.
+   Sharing stays *Restricted*. Split mode: add an `id` column, move `issuer, label, domain, notes`
+   into a tab `Details` with the same ids (or another spreadsheet: script property `DETAILS_SHEET_ID`).
+3. **Script:** Extensions › Apps Script › paste `junior-2fa-apps-script.gs` › Save.
+4. **Access key:** run `setupKey`, authorize, copy the key from the Execution log. Run again to rotate.
+5. **Deploy:** Deploy › New deployment › Web app › Execute as *Me* › Who has access *Anyone* ›
+   copy the `/exec` URL. Without the key it only returns `{"error":"unauthorized"}`.
+6. **Add source:** paste the URL, enter the passphrase, Request options › POST, body
+   `{"key": "<access key>"}`.
+7. **Use:** open the source; edit the sheet and press Refresh to see changes.
+
 ## Contributing
 
 Junior 2FA Local is open source and contributions are welcome: bug reports, ideas,
@@ -138,6 +174,13 @@ described in [SECURITY.md](SECURITY.md), not in public issues.
 - [docs/index.md](docs/index.md) — architecture, design system, data format, build/release, analysis.
 - `.claude/skills/` — task-specific guides; tasks in [docs/tasks](docs/tasks/index.md), log in [docs/log](docs/log/index.md).
 - Build output (`dist/`, zips, compiled CSS) is git-ignored and never contains these files.
+
+## Author
+
+Developed and maintained by **Al Mamun (asifulmamun)** — https://asifulmamun.info.bd/tools?slug=junior-2fa-local
+
+Junior 2FA Local is open source under the MIT license. You are welcome to use, fork and
+contribute; please keep the copyright notice and credit.
 
 ## Third-party
 

@@ -23,6 +23,10 @@ read-only remote sources (Google Sheets, JSON/CSV links), import/export.
    permissions; escape all remote/imported text (`esc()` / `textContent` in `src/js/app.js`);
    never log or persist secrets outside the encrypted vault.
 7. Ground changes in real code; record bugs as tasks in `docs/tasks/`.
+8. **Resource use:** the extension never runs in the background. It works only while the user has
+   the dashboard open and is using it (opening it, viewing or copying codes, refreshing a source).
+   No timers, polling, alarms or fetches otherwise. Read and follow
+   [docs/resource-policy.md](docs/resource-policy.md) for every change.
 
 ## Key commands
 | Command | What |
