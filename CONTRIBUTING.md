@@ -1,4 +1,4 @@
-# Contributing to Junior 2FA Pass Local Vault
+# Contributing to Junior 2PFA
 
 Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 

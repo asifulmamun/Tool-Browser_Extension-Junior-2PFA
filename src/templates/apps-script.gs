@@ -1,9 +1,9 @@
 /**
- * Junior 2FA Pass Local Vault — private Google Sheet bridge (Google Apps Script web app).
- * MIT License. Developed by Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault
+ * Junior 2PFA — private Google Sheet bridge (Google Apps Script web app).
+ * MIT License. Developed by Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2pfa
  *
  * Keeps your sheet private: the extension calls this web app with a secret access key and
- * gets back JSON in the Junior 2FA Pass Local Vault template format. Without the key it returns nothing.
+ * gets back JSON in the Junior 2PFA template format. Without the key it returns nothing.
  *
  * Sheet layout (tab names are case-sensitive):
  *   Codes   — required. 2FA template columns: id, type, issuer, label, secret, algorithm, digits,

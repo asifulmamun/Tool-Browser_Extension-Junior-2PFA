@@ -1,8 +1,8 @@
-# Privacy policy — Junior 2FA Pass Local Vault
+# Privacy policy — Junior 2PFA
 
 _Last updated: 2026-12-20_
 
-Junior 2FA Pass Local Vault is an open-source browser extension by Al Mamun (asifulmamun).
+Junior 2PFA is an open-source browser extension by Al Mamun (asifulmamun).
 It stores passwords and two-factor (TOTP/HOTP) secrets for you, on your own computer.
 
 ## What the extension collects
@@ -36,4 +36,4 @@ You can export, import or delete all data at any time (Settings › Delete all d
 extension). Exported files contain secrets in plain text unless you choose to seal them.
 
 ## Contact
-Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault
+Al Mamun (asifulmamun) — https://asifulmamun.info.bd/tools?slug=junior-2pfa

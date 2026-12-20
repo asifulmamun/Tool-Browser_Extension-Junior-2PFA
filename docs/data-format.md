@@ -61,7 +61,7 @@ script property `ACCESS_KEY` (set by `setupKey`). Otherwise `{"error":"unauthori
 
 ## Templates
 `DEMO_ENTRIES` in `src/js/entries.js` (3 rows: TOTP, TOTP SHA256/8 digits/60 s, HOTP) is exported as
-`junior-2fa-pass-template.json|csv|xlsx` from the Import dialog and the sidebar.
+`junior-2pfa-template.json|csv|xlsx` from the Import dialog and the sidebar.
 
 ## CSV export (`toCsv`)
 Columns: `type,issuer,label,secret,algorithm,digits,period,counter,domain,notes,uri`, UTF-8 with BOM, CRLF.

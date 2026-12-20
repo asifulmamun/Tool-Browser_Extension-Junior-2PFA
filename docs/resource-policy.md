@@ -1,6 +1,6 @@
 # Resource policy (must follow)
 
-Junior 2FA Pass Local Vault must use **no CPU, memory or network while the user is not using it**.
+Junior 2PFA must use **no CPU, memory or network while the user is not using it**.
 It runs only when the user opens the dashboard and works in it (clicks, views codes, refreshes).
 
 ## Rules

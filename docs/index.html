@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junior 2PFA · Password and 2FA vault for your browser</title>
+<meta name="description" content="Junior 2PFA is a free, open-source browser extension that keeps your passwords and 2FA codes in one encrypted, local vault, with one-click fill and live Google Sheet or JSON sources.">
+<link rel="icon" href="../src/icons/icon-32.png">
+<style>
+  /* Single static page, no external files: works on GitHub Pages or any host. */
+  :root { --bg:#f6f9fb; --surface:#ffffff; --ink:#0b1b33; --muted:#51607a; --line:#dfe6ee; --navy:#011f49; --teal:#02cdc9; --teal-ink:#007a78; --code:#eef3f7; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#071226; --surface:#0d1b33; --ink:#eaf2fb; --muted:#9fb0c6; --line:#1d2c47; --teal-ink:#5eead4; --code:#13233f; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  a { color:var(--teal-ink); }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header.hero { padding:56px 0 40px; text-align:center; }
+  .hero img { width:220px; height:auto; border-radius:24px; background:#fff; padding:12px; box-shadow:0 20px 60px rgba(1,31,73,.15); }
+  h1 { font-size:clamp(34px,5vw,54px); line-height:1.1; margin:28px 0 12px; letter-spacing:-.02em; }
+  .lead { font-size:20px; color:var(--muted); max-width:680px; margin:0 auto 28px; }
+  .btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:12px; font-weight:700; text-decoration:none; border:1px solid var(--line); color:var(--ink); background:var(--surface); }
+  .btn.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  @media (prefers-color-scheme: dark) { .btn.primary { background:var(--teal); color:#03203a; border-color:var(--teal); } }
+  .tags { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
+  .tag { font-size:13px; padding:4px 10px; border-radius:999px; background:var(--code); color:var(--muted); }
+  section { padding:44px 0; border-top:1px solid var(--line); }
+  h2 { font-size:30px; margin:0 0 8px; letter-spacing:-.01em; }
+  .intro { color:var(--muted); margin:0 0 24px; max-width:760px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:18px; }
+  .card p { margin:0; color:var(--muted); font-size:15.5px; }
+  .video { aspect-ratio:16/9; border-radius:16px; border:1px dashed var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted); background:var(--surface); }
+  .video iframe { width:100%; height:100%; border:0; border-radius:16px; }
+  ol.steps { padding-left:22px; } ol.steps li { margin:6px 0; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border-radius:12px; overflow:hidden; font-size:15.5px; }
+  th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--code); }
+  code { background:var(--code); padding:2px 6px; border-radius:6px; font-size:14px; }
+  pre { background:var(--code); padding:14px 16px; border-radius:12px; overflow:auto; font-size:14px; }
+  details { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:10px 0; }
+  summary { font-weight:700; cursor:pointer; }
+  footer { padding:36px 0 56px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
+  footer .cols { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  footer p { margin:2px 0; }
+</style>
+</head>
+<body>
+<header class="hero wrap">
+  <img src="assets/logo.png" alt="Junior 2PFA logo">
+  <h1>Your passwords and 2FA codes, in one local vault.</h1>
+  <p class="lead">Junior 2PFA is a free, open-source browser extension. It encrypts everything on your device, shows live 2FA codes, and fills logins with one click, only on the website you saved.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://asifulmamun.info.bd/tools?slug=junior-2pfa">Get Junior 2PFA</a>
+    <a class="btn" href="#install">How to install</a>
+    <a class="btn" href="#features">See the features</a>
+  </div>
+  <div class="tags"><span class="tag">Chrome</span><span class="tag">Edge</span><span class="tag">Firefox</span><span class="tag">Safari</span><span class="tag">MIT License</span><span class="tag">No account, no cloud</span></div>
+</header>
+
+<section class="wrap" id="video">
+  <h2>See it in one minute</h2>
+  <p class="intro">A short tour of the vault, the site popup, the generator and live sources.</p>
+  <div class="video">
+    <!-- Paste the YouTube embed here, for example:
+    <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Junior 2PFA in one minute" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    and remove the line below. -->
+    <span>Video coming soon</span>
+  </div>
+</section>
+
+<section class="wrap" id="features">
+  <h2>Features</h2>
+  <p class="intro">Two sections, one encrypted vault: <b>Passwords</b> and <b>2FA codes</b>.</p>
+  <div class="grid">
+    <div class="card"><h3>Live 2FA codes</h3><p>TOTP and HOTP (RFC 6238 / 4226), SHA-1, SHA-256 and SHA-512, 6 to 10 digits. Codes refresh with a countdown; copy in one click.</p></div>
+    <div class="card"><h3>Password vault</h3><p>Title, website, username, password and notes. The website decides where the entry is offered.</p></div>
+    <div class="card"><h3>Site popup with Fill</h3><p>Click the toolbar icon on a login page to see that site's entries. Copy the username, password or code, or press Fill. Fill works only when the saved website matches the open site.</p></div>
+    <div class="card"><h3>Password generator</h3><p>Choose the length, symbols, digits and capitals. Strong passwords made with the browser's secure random generator.</p></div>
+    <div class="card"><h3>QR codes</h3><p>Make a 2FA QR code from a secret, or show the QR of any saved account to move it to a phone app.</p></div>
+    <div class="card"><h3>Import and export</h3><p>JSON, CSV and Excel (.xlsx), with templates. Export one section or merge several sources, optionally sealed with a passphrase.</p></div>
+    <div class="card"><h3>Live Google Sheet sources</h3><p>Read entries straight from a Google Sheet you're signed in to. Always fetched fresh, never stored on disk.</p></div>
+    <div class="card"><h3>JSON and API links</h3><p>Any https link that returns JSON in the template format: GET or POST, a request body and custom headers such as <code>Authorization</code> or <code>X-Api-Key</code>.</p></div>
+    <div class="card"><h3>Private sheet with Apps Script</h3><p>Keep the sheet unshared. A small bundled Apps Script answers only with your access key, and sealed secrets stay encrypted inside the sheet.</p></div>
+    <div class="card"><h3>Light and dark theme</h3><p>Auto (follows your system), Light or Dark, on the dashboard, popup and guide.</p></div>
+    <div class="card"><h3>Remember until the browser closes</h3><p>Optional. Without it, the vault asks for the master password every time.</p></div>
+    <div class="card"><h3>Recovery key</h3><p>Created with the vault: the only way back in if you forget the master password.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="how">
+  <h2>How it works on a website</h2>
+  <ol class="steps">
+    <li>Open the site's login page and click the Junior 2PFA icon in the toolbar.</li>
+    <li>Enter your master password (or tick <b>Remember until the browser closes</b>).</li>
+    <li>Pick <b>Password</b> or <b>2FA code</b>. Entries saved for this site are listed first.</li>
+    <li>Press <b>Fill</b>, or copy the username, password or code.</li>
+  </ol>
+  <p class="intro">Nothing is injected into pages on its own. Code runs in the page only at the moment you press Fill.</p>
+</section>
+
+<section class="wrap" id="sources">
+  <h2>Live sources: Google Sheet, JSON and custom headers</h2>
+  <p class="intro">Add a source from the dashboard sidebar. Live sources are read when you open the dashboard or the popup, kept in memory only, and refreshed with Refresh or Ctrl+Shift+R.</p>
+  <table>
+    <tr><th>Source</th><th>Link</th><th>Options</th></tr>
+    <tr><td>Google Sheet</td><td>The sheet's normal link. You must be signed in to Google with access to it.</td><td>Optional passphrase for sealed secrets.</td></tr>
+    <tr><td>JSON / API</td><td>Any https link that answers with JSON in the template format.</td><td>Method GET or POST, request body, custom headers (one per line).</td></tr>
+    <tr><td>Private sheet via Apps Script</td><td>The web app link of the bundled script.</td><td>POST with your access key in the body; split Codes and Details tabs.</td></tr>
+  </table>
+  <p>Example headers:</p>
+  <pre>Authorization: Bearer your-token
+X-Api-Key: your-key</pre>
+</section>
+
+<section class="wrap" id="security">
+  <h2>Security and resources</h2>
+  <div class="grid">
+    <div class="card"><h3>Encrypted on your device</h3><p>AES-256-GCM with a key from PBKDF2-SHA256 (600,000 rounds). The vault never leaves your browser.</p></div>
+    <div class="card"><h3>No background work</h3><p>No background script and no content script. It uses CPU and network only while the popup or the dashboard is open.</p></div>
+    <div class="card"><h3>Minimal permissions</h3><p><code>storage</code>, <code>activeTab</code> and <code>scripting</code>. Site access for live sources is asked per site, only when you add one.</p></div>
+    <div class="card"><h3>Open source</h3><p>MIT licensed. Read the code, build it yourself, or send a pull request.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <h2>Install</h2>
+  <table>
+    <tr><th>Browser</th><th>From the release zip</th></tr>
+    <tr><td>Chrome</td><td>Unzip <code>junior-2pfa-chrome-vX.Y.Z.zip</code>, open <code>chrome://extensions</code>, turn on Developer mode, Load unpacked.</td></tr>
+    <tr><td>Edge</td><td>Unzip <code>junior-2pfa-edge-vX.Y.Z.zip</code>, open <code>edge://extensions</code>, turn on Developer mode, Load unpacked.</td></tr>
+    <tr><td>Firefox</td><td>Open <code>about:debugging#/runtime/this-firefox</code>, Load Temporary Add-on, pick <code>junior-2pfa-firefox-vX.Y.Z.zip</code>.</td></tr>
+    <tr><td>Safari</td><td>On a Mac with Xcode: <code>xcrun safari-web-extension-converter</code> on the unzipped Safari folder.</td></tr>
+  </table>
+  <p>Build from source: <code>pnpm install</code>, then <code>pnpm build:all</code>. Zips appear in <code>dist/</code>.</p>
+</section>
+
+<section class="wrap" id="faq">
+  <h2>Questions</h2>
+  <details><summary>What if I forget the master password?</summary><p>Use the recovery key you saved when you created the vault. Without it, the vault can't be opened; you can start over with an empty vault.</p></details>
+  <details><summary>Does it sync between computers?</summary><p>Not by itself. Use Export and Import, or keep shared entries in a live Google Sheet or JSON source.</p></details>
+  <details><summary>Can Fill be tricked by a look-alike site?</summary><p>Fill works only when the open site is the saved website or one of its subdomains. On any other site you can still copy and paste, on purpose.</p></details>
+  <details><summary>Is it free?</summary><p>Yes. It is open source under the MIT License.</p></details>
+</section>
+
+<footer class="wrap">
+  <div class="cols">
+    <div>
+      <p><b>Junior 2PFA</b></p>
+      <p>Open source · MIT License</p>
+    </div>
+    <div>
+      <p>Developed by <a href="https://asifulmamun.info.bd/tools?slug=junior-2pfa">Al Mamun</a></p>
+      <p>asifulmamun</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

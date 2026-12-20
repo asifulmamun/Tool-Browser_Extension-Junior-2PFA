@@ -2,17 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Junior 2FA Pass Local Vault</title>
+  <title>Junior 2PFA</title>
   <link rel="stylesheet" href="styles/tailwind.css">
+  <script src="js/theme.js"></script>
   <script type="module" src="js/popup.js"></script>
 </head>
 <body class="w-[360px] bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
   <header class="flex items-center gap-2 border-b border-black/8 bg-white px-3 py-2 dark:border-white/8 dark:bg-neutral-900">
     <img src="icons/icon-32.png" alt="" class="h-6 w-6">
     <div class="min-w-0 flex-1">
-      <p class="text-sm font-semibold">Junior Vault</p>
+      <p class="text-sm font-semibold">Junior 2PFA</p>
       <p id="siteHost" class="truncate text-xs text-neutral-500 dark:text-neutral-400"></p>
     </div>
+    <button id="btnThemePopup" class="btn" type="button" data-theme-toggle>Auto</button>
     <button id="btnDashboard" class="btn">Dashboard</button>
   </header>
 

@@ -1,6 +1,6 @@
 # Store submission checklist
 
-Build with `pnpm build:all`, then upload `dist/junior-2fa-pass-local-vault-<target>-v<version>.zip`.
+Build with `pnpm build:all`, then upload `dist/junior-2pfa-<target>-v<version>.zip`.
 Each zip has `manifest.json` at its root and the MIT `LICENSE`.
 
 ## Policy fit (all stores)
@@ -37,7 +37,7 @@ Each zip has `manifest.json` at its root and the MIT `LICENSE`.
   build steps from `README.md` (`pnpm install && pnpm build:firefox`).
 
 ## Safari
-- On macOS with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2FA Pass Local Vault"`,
+- On macOS with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2PFA"`,
   then archive and submit through App Store Connect.
 
 ## Using it without a store (developer mode)

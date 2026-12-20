@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Junior 2FA Pass Local Vault</title>
+  <title>Junior 2PFA</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="icons/icon-32.png">
   <link rel="stylesheet" href="styles/tailwind.css">
+  <script src="js/theme.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body class="h-screen bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
@@ -16,7 +17,7 @@
     <div class="flex items-center gap-3">
       <img src="icons/icon-48.png" alt="" class="h-10 w-10">
       <div>
-        <h1 class="text-xl font-semibold">Junior 2FA Pass Local Vault</h1>
+        <h1 class="text-xl font-semibold">Junior 2PFA</h1>
         <p id="lockSubtitle" class="text-sm text-neutral-500"></p>
       </div>
     </div>
@@ -80,7 +81,7 @@
   <header class="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
     <div class="flex items-center gap-2 pr-2">
       <img src="icons/icon-32.png" alt="" class="h-7 w-7">
-      <span class="text-lg font-semibold">Junior 2FA Pass Local Vault</span>
+      <span class="text-lg font-semibold">Junior 2PFA</span>
     </div>
     <div class="flex rounded-lg border border-black/10 p-0.5 text-sm dark:border-white/10" role="tablist">
       <button id="tabOtp" class="rounded-md px-3 py-1 font-medium" role="tab" data-section="otp">2FA codes</button>
@@ -91,6 +92,7 @@
       <button id="btnNew" class="btn-primary">New entry</button>
       <button id="btnImport" class="btn">Import</button>
       <button id="btnExport" class="btn">Export</button>
+      <button id="btnTheme" class="btn" type="button" data-theme-toggle>Auto</button>
       <button id="btnSettings" class="btn">Settings</button>
       <button id="btnLock" class="btn">Lock</button>
       <input id="importFile" type="file" hidden>
@@ -123,15 +125,23 @@
         <button class="btn-primary w-full justify-center" type="submit">Add source</button>
         <p class="text-xs text-amber-700 dark:text-amber-400">Anyone who can open the link can read every secret in it. Prefer a private sheet you're signed in to, and never use a public link.</p>
       </form>
-      <div class="mt-auto space-y-1 px-1 pt-2 text-xs text-neutral-500 dark:text-neutral-400">
-        <p class="pb-2">Developed by <a class="link" href="https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault" target="_blank" rel="noopener">Al Mamun (asifulmamun)</a> · <a class="link" href="guide.html" target="_blank">Setup guide</a></p>
-        <p>Templates with the right columns</p>
-        <p class="flex gap-3">
-          <button class="link" data-template="json">JSON</button>
-          <button class="link" data-template="csv">CSV</button>
-          <button class="link" data-template="xlsx">Excel</button>
-        </p>
-      </div>
+      <footer class="mt-auto space-y-4 border-t border-black/8 px-1 pt-4 text-xs text-neutral-500 dark:border-white/8 dark:text-neutral-400">
+        <div class="space-y-1.5">
+          <p class="font-medium text-neutral-700 dark:text-neutral-300">Templates</p>
+          <p class="flex gap-3">
+            <button class="link" data-template="json">JSON</button>
+            <button class="link" data-template="csv">CSV</button>
+            <button class="link" data-template="xlsx">Excel</button>
+          </p>
+          <p><a class="link" href="guide.html" target="_blank">Private Google Sheet guide</a></p>
+        </div>
+        <div class="space-y-0.5 leading-relaxed">
+          <p>Developed by</p>
+          <p><a class="link" href="https://asifulmamun.info.bd/tools?slug=junior-2pfa" target="_blank" rel="noopener">Al Mamun</a></p>
+          <p>asifulmamun</p>
+          <p class="pt-1 text-neutral-400 dark:text-neutral-500">Open source · MIT License</p>
+        </div>
+      </footer>
     </aside>
 
     <!-- List view -->
@@ -475,6 +485,6 @@
   </form>
 </dialog>
 
-<div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -tranneutral-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-opacity dark:bg-neutral-100 dark:text-neutral-900"></div>
+<div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-opacity dark:bg-neutral-100 dark:text-neutral-900"></div>
 </body>
 </html>

@@ -162,8 +162,8 @@ $('recoveryDialog').addEventListener('cancel', ev => { if (!$('recoverySaved').c
 $('recoveryDialog').addEventListener('close', () => { $('recoveryKeyText').textContent = ''; });
 $('btnRecoveryDone').addEventListener('click', () => $('recoveryDialog').close());
 $('btnCopyRecovery').addEventListener('click', () => copy($('recoveryKeyText').textContent, 'Recovery key copied'));
-$('btnDownloadRecovery').addEventListener('click', () => download('junior-2fa-pass-recovery-key.txt',
-  `Junior 2FA Pass Local Vault recovery key\r\nCreated: ${today()}\r\n\r\n${$('recoveryKeyText').textContent}\r\n\r\nUse it on the unlock screen under "Forgot password?".\r\n`, 'text/plain'));
+$('btnDownloadRecovery').addEventListener('click', () => download('junior-2pfa-recovery-key.txt',
+  `Junior 2PFA recovery key\r\nCreated: ${today()}\r\n\r\n${$('recoveryKeyText').textContent}\r\n\r\nUse it on the unlock screen under "Forgot password?".\r\n`, 'text/plain'));
 
 function showApp() {
   show($('lockScreen'), false);
@@ -845,9 +845,9 @@ document.addEventListener('click', ev => {
 
 function downloadTemplate(kind) {
   const demo = (state.section === 'password' ? DEMO_PASSWORDS : DEMO_ENTRIES).map((e, i) => ({ ...e, id: 'demo-' + (i + 1) }));
-  if (kind === 'json') download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.json`, toExportJson(demo), 'application/json');
-  else if (kind === 'csv') download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.csv`, toCsv(demo), 'text/csv;charset=utf-8');
-  else download(`junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-template.xlsx`, writeXlsx(toRows(demo), 'Codes'), XLSX_TYPE);
+  if (kind === 'json') download(`junior-2pfa-${state.section === 'password' ? 'passwords' : '2fa'}-template.json`, toExportJson(demo), 'application/json');
+  else if (kind === 'csv') download(`junior-2pfa-${state.section === 'password' ? 'passwords' : '2fa'}-template.csv`, toCsv(demo), 'text/csv;charset=utf-8');
+  else download(`junior-2pfa-${state.section === 'password' ? 'passwords' : '2fa'}-template.xlsx`, writeXlsx(toRows(demo), 'Codes'), XLSX_TYPE);
 }
 
 async function parseFile(file) {
@@ -951,7 +951,7 @@ $('sealDialog').addEventListener('close', () => { $('sealPass').value = $('sealI
 $('btnCopySealed').addEventListener('click', () => copy($('sealOut').textContent, 'Sealed secret copied'));
 $('btnAppsScript').addEventListener('click', async () => {
   const text = await (await fetch('templates/apps-script.gs')).text();
-  download('junior-2fa-pass-apps-script.gs', text, 'text/plain');
+  download('junior-2pfa-apps-script.gs', text, 'text/plain');
 });
 
 async function exportEntries(kind) {
@@ -966,7 +966,7 @@ async function exportEntries(kind) {
     out = await sealEntries(entries, p1);
     opts = { omitUri: true };
   }
-  const base = `junior-2fa-pass-${state.section === 'password' ? 'passwords' : '2fa'}-${opts.omitUri ? 'sealed' : 'export'}-${today()}`;
+  const base = `junior-2pfa-${state.section === 'password' ? 'passwords' : '2fa'}-${opts.omitUri ? 'sealed' : 'export'}-${today()}`;
   if (kind === 'json') download(base + '.json', toExportJson(out), 'application/json');
   else if (kind === 'csv') download(base + '.csv', toCsv(out, opts), 'text/csv;charset=utf-8');
   else download(base + '.xlsx', writeXlsx(toRows(out, opts), 'Codes'), XLSX_TYPE);

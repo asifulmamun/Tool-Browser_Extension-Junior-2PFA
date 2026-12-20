@@ -63,4 +63,7 @@ animation, no pulsing.
 App padlock PNGs in `src/icons/`. Buttons are text only. Sidebar remove uses `✕`.
 
 ## Dark mode
-Tailwind `dark:` via `prefers-color-scheme`. No toggle.
+Tailwind `dark:` is bound to `<html data-theme="dark">` (`@custom-variant` in `src/styles/input.css`). `src/js/theme.js` (classic script in `<head>`, no flash) sets it from the user's choice: Auto (follows the system), Light or Dark. Any button with `data-theme-toggle` cycles the mode; the choice is kept in the extension origin's `localStorage` and shared by all pages.
+
+## Footer
+Credit goes on separate lines, never one long line: "Developed by", the name as the link, the handle, then "Open source · MIT License" in a lighter tone. Templates and the guide link sit above it in their own group.

@@ -1,6 +1,6 @@
 ---
 name: project-safety
-description: Use before any change in this repo. Hard rules and a pre-change checklist for the Junior 2FA Pass Local Vault extension.
+description: Use before any change in this repo. Hard rules and a pre-change checklist for the Junior 2PFA extension.
 ---
 # Project safety
 

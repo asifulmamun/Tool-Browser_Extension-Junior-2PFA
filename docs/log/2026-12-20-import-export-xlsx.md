@@ -22,3 +22,11 @@
 **Update 8:** renamed to Junior 2FA Pass Local Vault (slug junior-2fa-pass-local-vault); Passwords section (model, editor, generator, import/export/templates/sealing); toolbar popup with per-site copy/fill (activeTab + scripting, host match guard); background script removed; PRIVACY.md and store checklist; CSS no longer minified for store review. 25/25 tests.
 
 **Update 9:** "Remember until the browser closes" (data key in storage.session, no background), popup and dashboard skip the password when remembered, Lock forgets; popup checks live sources on every click (parallel). 26/26 tests.
+
+**Update 10:** theme switch (Auto / Light / Dark) on dashboard, popup and guide via `js/theme.js`; dashboard sidebar footer and guide footer redesigned with the credit on separate lines.
+
+**Update 11:** GitHub Actions: `ci.yml` (tests + builds on push/PR) and `release.yml` (tag `v*` → GitHub Release with the four browser zips; tag must match package.json). Fixed the dashboard toast class typo (`-translate-x-1/2`).
+
+**Update 12:** renamed to **Junior 2PFA** (slug `junior-2pfa`, zips `junior-2pfa-<browser>-v<version>.zip`, credit URL `https://asifulmamun.info.bd/tools?slug=junior-2pfa`). New logo from the author in `docs/assets/` (source + README size); `scripts/make-icons.py` now cuts the padlock mark from it onto a white rounded tile (Pillow). README shows the logo and has a Screenshots section waiting for real screenshots in `docs/screenshots/`.
+
+**Update 13:** README "Releases" section now walks through the first GitHub release, later versions with `npm version`, and the two common release errors.

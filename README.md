@@ -1,12 +1,29 @@
-# Junior 2FA Pass Local Vault — browser extension
+<p align="center"><img src="docs/assets/logo.png" alt="Junior 2PFA logo" width="300"></p>
 
-By **Al Mamun (asifulmamun)** · [asifulmamun.info.bd](https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault) · open source (MIT)
+# Junior 2PFA — password and 2FA vault extension
+
+By **Al Mamun (asifulmamun)** · [asifulmamun.info.bd](https://asifulmamun.info.bd/tools?slug=junior-2pfa) · open source (MIT)
 
 A lightweight, local-first **password and 2FA (TOTP/HOTP) vault**. Two sections, one
 encrypted vault: **Passwords** and **2FA codes**. Click the toolbar icon on any website to
 unlock with your master password and copy or fill that site's password or 2FA code; open the
 full-tab dashboard to manage everything. There is no background script, so it uses no
 memory or CPU until you open it.
+
+## Screenshots
+
+<!--
+Add real screenshots to docs/screenshots/ with these names, then remove this comment line and the closing one:
+
+| Dashboard (2FA codes) | Site popup with Fill |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Popup](docs/screenshots/popup.png) |
+| **Password editor and generator** | **Live sources: Google Sheet and JSON with headers** |
+| ![Passwords](docs/screenshots/passwords.png) | ![Sources](docs/screenshots/sources.png) |
+-->
+
+A 1-minute feature video is linked from the project page:
+<https://asifulmamun.info.bd/tools?slug=junior-2pfa>.
 
 ## Quick start (build it yourself)
 
@@ -23,6 +40,9 @@ and select `dist/chrome/`. Click the toolbar icon, then **Dashboard** to set up 
 **Light on resources** ([policy](docs/resource-policy.md)). There is no background script and
 no content script. Code runs only while the popup or the dashboard is open; codes tick once a
 second only while visible and unlocked, and nothing is fetched in the background.
+
+**Light and dark theme.** A theme button on the dashboard, popup and guide switches between
+Auto (follows your system), Light and Dark. The choice is remembered for all pages.
 
 **Toolbar popup (per site).** Click the icon on a login page, enter the master password, and
 pick **Password** or **2FA code**. Entries saved for that site are listed: copy the username,
@@ -108,10 +128,10 @@ Requires Node.js 22.2+ and pnpm 10.
 
 ```sh
 pnpm install
-pnpm build:chrome     # dist/chrome/   + dist/junior-2fa-pass-local-vault-chrome-v<version>.zip
-pnpm build:edge       # dist/edge/     + dist/junior-2fa-pass-local-vault-edge-v<version>.zip
-pnpm build:firefox    # dist/firefox/  + dist/junior-2fa-pass-local-vault-firefox-v<version>.zip
-pnpm build:safari     # dist/safari/   + dist/junior-2fa-pass-local-vault-safari-v<version>.zip
+pnpm build:chrome     # dist/chrome/   + dist/junior-2pfa-chrome-v<version>.zip
+pnpm build:edge       # dist/edge/     + dist/junior-2pfa-edge-v<version>.zip
+pnpm build:firefox    # dist/firefox/  + dist/junior-2pfa-firefox-v<version>.zip
+pnpm build:safari     # dist/safari/   + dist/junior-2pfa-safari-v<version>.zip
 pnpm build:all        # all of the above
 pnpm test             # 19 tests: OTP RFC vectors, QR, import/export, xlsx, vault crypto, builds for all browsers
 pnpm css:watch        # rebuild Tailwind while editing src/
@@ -120,14 +140,77 @@ pnpm css:watch        # rebuild Tailwind while editing src/
 Tailwind CSS v4 is installed locally as a dev dependency and compiled into
 `styles/tailwind.css`; no CDN is used. The extension loads no remote code.
 
+## Releases (download zips)
+
+Every version has ready-made zips for Chrome, Edge, Firefox and Safari on the
+[GitHub Releases](../../releases) page. They are built by GitHub Actions; build output is never committed.
+
+| Workflow | Runs when | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | every push to `main` and every pull request | `pnpm test` and `pnpm build:all` |
+| `.github/workflows/release.yml` | a tag `v*` is pushed (or run by hand with a tag) | checks the tag matches `package.json`, tests, builds, attaches the four zips to a GitHub Release |
+
+### First release (maintainers)
+
+1. Put the source in a new, empty GitHub repository:
+
+   ```bash
+   git init -b main
+   git add .
+   git commit -m "feat: initial release of Junior 2PFA"
+   git remote add origin https://github.com/<your-username>/junior-2pfa.git
+   git push -u origin main
+   ```
+
+   The **Actions** tab shows CI running the tests and builds.
+
+2. Tag the version that is already in `package.json` (1.0.0):
+
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+3. When the **Release** workflow finishes, the **Releases** page has
+   `junior-2pfa-chrome-v1.0.0.zip`, `-edge-`, `-firefox-` and `-safari-`, with install steps.
+
+### About version tags
+
+A tag is a name such as `v1.0.1` fixed to one commit. Pushing a tag that starts with `v` is what starts
+the Release workflow; pushing commits alone never makes a release. The tag must be `v` + the `version` in
+`package.json` (`1.0.1` → `v1.0.1`), and each version is released once. Useful commands:
+
+```bash
+git tag                          # list tags
+npm version patch                # 1.0.0 -> 1.0.1, commit + tag v1.0.1 in one step
+git push --follow-tags           # push the commit and its tag
+git tag -d v1.0.1 && git push origin :refs/tags/v1.0.1   # remove a wrong tag (local and on GitHub)
+```
+
+### Every later version
+
+```bash
+npm version patch        # or minor / major: updates package.json, commits and creates the tag
+git push --follow-tags   # GitHub Actions builds and publishes the release
+```
+
+Commit all changes first: `npm version` stops on a dirty working tree. The manifest version comes from
+`package.json`, so the zips and the stores always match the tag.
+
+### If the release fails
+
+- **Permission or 403 error in the release step:** Settings → Actions → General → Workflow permissions →
+  **Read and write permissions** → Save. Then Actions → Release → **Run workflow**, enter the tag (for example `v1.0.0`).
+- **"Tag does not match package.json":** the tag and the version differ. Create tags with `npm version`, not by hand.
+
 ## Load / publish
 
 | Browser | Developer mode | Store upload |
 |---|---|---|
-| Chrome | `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome` | Chrome Web Store: upload `junior-2fa-pass-local-vault-chrome-*.zip` |
-| Edge | `edge://extensions` → Developer mode → Load unpacked → `dist/edge` | Edge Add-ons: upload `junior-2fa-pass-local-vault-edge-*.zip` |
-| Firefox | `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `dist/firefox/manifest.json` | addons.mozilla.org: upload `junior-2fa-pass-local-vault-firefox-*.zip` (change the gecko id in `scripts/build.mjs` first) |
-| Safari | On a Mac with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2FA Pass Local Vault"`, then build/run the Xcode project and enable it in Safari → Settings → Extensions | App Store Connect via that Xcode project |
+| Chrome | `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome` | Chrome Web Store: upload `junior-2pfa-chrome-*.zip` |
+| Edge | `edge://extensions` → Developer mode → Load unpacked → `dist/edge` | Edge Add-ons: upload `junior-2pfa-edge-*.zip` |
+| Firefox | `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `dist/firefox/manifest.json` | addons.mozilla.org: upload `junior-2pfa-firefox-*.zip` (change the gecko id in `scripts/build.mjs` first) |
+| Safari | On a Mac with Xcode: `xcrun safari-web-extension-converter dist/safari --app-name "Junior 2PFA"`, then build/run the Xcode project and enable it in Safari → Settings → Extensions | App Store Connect via that Xcode project |
 
 ## Storage and security notes
 
@@ -177,7 +260,7 @@ are in the extension: **Import › Use it as a live source › Open the setup gu
 2. **Sheet:** Google Drive › New › File upload › open with Google Sheets. Rename the tab to `Codes`.
    Sharing stays *Restricted*. Split mode: add an `id` column, move `issuer, label, domain, notes`
    into a tab `Details` with the same ids (or another spreadsheet: script property `DETAILS_SHEET_ID`).
-3. **Script:** Extensions › Apps Script › paste `junior-2fa-pass-apps-script.gs` › Save.
+3. **Script:** Extensions › Apps Script › paste `junior-2pfa-apps-script.gs` › Save.
 4. **Access key:** run `setupKey`, authorize, copy the key from the Execution log. Run again to rotate.
 5. **Deploy:** Deploy › New deployment › Web app › Execute as *Me* › Who has access *Anyone* ›
    copy the `/exec` URL. Without the key it only returns `{"error":"unauthorized"}`.
@@ -187,7 +270,7 @@ are in the extension: **Import › Use it as a live source › Open the setup gu
 
 ## Contributing
 
-Junior 2FA Pass Local Vault is open source and contributions are welcome: bug reports, ideas,
+Junior 2PFA is open source and contributions are welcome: bug reports, ideas,
 translations and pull requests.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, rules and the commit format.
@@ -206,9 +289,9 @@ described in [SECURITY.md](SECURITY.md), not in public issues.
 
 ## Author
 
-Developed and maintained by **Al Mamun (asifulmamun)** — https://asifulmamun.info.bd/tools?slug=junior-2fa-pass-local-vault
+Developed and maintained by **Al Mamun (asifulmamun)** — https://asifulmamun.info.bd/tools?slug=junior-2pfa
 
-Junior 2FA Pass Local Vault is open source under the MIT license. You are welcome to use, fork and
+Junior 2PFA is open source under the MIT license. You are welcome to use, fork and
 contribute; please keep the copyright notice and credit.
 
 ## Third-party

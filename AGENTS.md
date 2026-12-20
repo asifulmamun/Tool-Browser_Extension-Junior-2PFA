@@ -1,4 +1,4 @@
-# AGENTS.md — Junior 2FA Pass Local Vault
+# AGENTS.md — Junior 2PFA
 
 Local-first 2FA (TOTP/HOTP) manager browser extension (Manifest V3). Toolbar click opens a
 full-tab dashboard and a per-site popup (copy/fill password or 2FA code); nothing runs in the

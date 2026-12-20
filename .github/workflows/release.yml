@@ -1,0 +1,66 @@
+# Publishes a GitHub Release with a zip for every browser when a version tag is pushed.
+#
+#   npm version patch       # or minor / major: bumps package.json and creates tag vX.Y.Z
+#   git push --follow-tags  # this workflow builds and attaches the zips
+#
+# Build output is never committed: the zips are made here and only attached to the release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build, e.g. v1.0.1'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check that the tag matches package.json
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match package.json version $VERSION. Use 'npm version <patch|minor|major>' to bump both."
+            exit 1
+          fi
+
+      - run: pnpm test
+      - run: pnpm build:all
+
+      - name: Create the release and attach the zips
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Junior 2PFA ${{ env.TAG }}
+          generate_release_notes: true
+          body: |
+            Download the zip for your browser below.
+
+            | Browser | File | Install |
+            |---|---|---|
+            | Chrome | `junior-2pfa-chrome-${{ env.TAG }}.zip` | Unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked**. |
+            | Edge | `junior-2pfa-edge-${{ env.TAG }}.zip` | Unzip, open `edge://extensions`, turn on Developer mode, **Load unpacked**. |
+            | Firefox | `junior-2pfa-firefox-${{ env.TAG }}.zip` | Open `about:debugging#/runtime/this-firefox`, **Load Temporary Add-on**, pick the zip. |
+            | Safari | `junior-2pfa-safari-${{ env.TAG }}.zip` | On a Mac with Xcode: `xcrun safari-web-extension-converter` on the unzipped folder. |
+
+            The same zips are the store uploads (Chrome Web Store, Edge Add-ons, Firefox Add-ons).
+          files: dist/*.zip
+          fail_on_unmatched_files: true

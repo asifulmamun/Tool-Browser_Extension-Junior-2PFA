@@ -33,7 +33,7 @@ modules (`otp`, `base32`, `qr`, `entries`, `vault`, `sources`) that also run und
 - No lint/format config (no ESLint/Prettier) and no CI workflow.
 - No browser/E2E tests: dashboard UI has never been run in a real browser by the tooling.
 - QR output has not been scanned with a phone; the penalty rule 3 in `src/js/qr.js` is simplified (affects only mask choice, not correctness).
-- Firefox add-on id is a placeholder (`junior-2fa-pass-local-vault@example.com` in `scripts/build.mjs`).
+- Firefox add-on id is a placeholder (`junior-2pfa@example.com` in `scripts/build.mjs`).
 - Safari build is untested and needs Xcode on macOS.
 - Private Google Sheets rely on `credentials: 'include'`; untested, may fail with third-party cookie blocking.
 

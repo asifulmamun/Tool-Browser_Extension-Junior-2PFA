@@ -4,6 +4,11 @@
 @source "../guide.html";
 @source "../popup.html";
 
+/* Theme is chosen by js/theme.js (Auto / Light / Dark) via <html data-theme>. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+:root { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
 @layer components {
   /* Graphite neutrals, one teal accent (see .claude/skills/unslop and docs/design-system.md). */
   .btn { @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700; }
