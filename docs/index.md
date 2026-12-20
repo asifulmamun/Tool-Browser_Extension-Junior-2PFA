@@ -5,6 +5,7 @@
 - [design-system.md](design-system.md) - colors, typography, spacing, components extracted from the UI.
 - [data-format.md](data-format.md) - entry fields, export/import formats, Sheet columns.
 - [build-release.md](build-release.md) - per-browser builds, loading unpacked, store uploads.
+- Root: [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), `.github/` issue and PR templates.
 - [tasks/index.md](tasks/index.md) - open and finished tasks.
 - [log/index.md](log/index.md) - work log.
 

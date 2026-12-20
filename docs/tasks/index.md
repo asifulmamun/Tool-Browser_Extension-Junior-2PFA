@@ -11,6 +11,8 @@
 | T-007 | Split app.js into smaller UI modules | todo | low | [T-007](T-007-split-app-js.md) |
 | T-008 | Prepare store submissions | todo | medium | [T-008](T-008-store-readiness.md) |
 | T-009 | Verify private Google Sheet access | todo | medium | [T-009](T-009-private-sheet-access.md) |
+| T-011 | Open the Excel export/template in Excel and LibreOffice | todo | medium | [T-011](T-011-xlsx-compat.md) |
+| T-012 | Recolor the app icon to match the teal accent | todo | low | [T-012](T-012-icon-color.md) |
 | T-010 | Make auto-lock reliable in background tabs | todo | low | [T-010](T-010-autolock-reliability.md) |
 
 Archive: none yet (move done tasks to `archive/` after 20).

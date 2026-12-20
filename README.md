@@ -17,24 +17,47 @@ and select `dist/chrome/`. Click the toolbar icon to open the dashboard.
 
 ## Features
 
-- **Generator** — type, secret (with a random-secret button), account, issuer,
-  counter, algorithm (SHA1/256/512), digits (6/7/8), period, domain and notes.
-  Live `otpauth://` URI (paste one to fill the form), QR code with size slider and
-  PNG download, and a live code preview.
-- **Encrypted local vault** — entries are saved one by one in the extension's own
-  storage, encrypted with your master password (PBKDF2-SHA256, 600,000 rounds →
-  AES-256-GCM). Auto-lock after inactivity (default 5 minutes) and on closing the tab.
-- **Sources panel (left)** — local vault, "All loaded", and any number of remote
-  sources: a Google Sheets link or an https link to JSON, CSV or a list of
-  `otpauth://` URIs. The type is detected automatically. Remote sources are
-  read-only and are fetched only when you click them (or press Refresh).
-- **Dashboard** — search by issuer, account, domain or notes (`/` to focus),
-  live codes with countdown bar (TOTP) or "Next code" (HOTP), click to copy,
-  QR to re-add an entry to a phone, edit/delete, and "Save to vault" for remote entries.
-- **Import / export** — JSON (this extension's format, plain 2FAS backups, plain Aegis
-  backups, arrays of objects or otpauth URIs), CSV/TSV (Excel and Google Sheets),
-  and text files with one `otpauth://` URI per line. Export the selected source as
-  JSON or as CSV (UTF-8 with BOM so Excel opens it correctly).
+**Light on resources.** Nothing runs until you click the toolbar icon. The background script
+only opens the dashboard tab and the browser unloads it right away. Codes tick once a second
+only while the tab is visible and unlocked; hidden or closed tabs use no CPU, and nothing is
+fetched in the background.
+
+**Generator.** Type (TOTP/HOTP), secret with a random-secret button, account, issuer, counter,
+algorithm (SHA1/256/512), digits (6/7/8), period, domain and notes. Live `otpauth://` URI
+(paste one to fill the form), QR code with size slider and PNG download, live code preview.
+
+**Local data (encrypted, on this computer).**
+- *Local vault*: your main list. New entries, imports and "Save to vault" land here.
+- *Local sources*: an import can also become its own named source (named after the file).
+  Use **Merge into vault** to fold it into the vault later (duplicates are dropped).
+- Everything local is encrypted with your master password (PBKDF2-SHA256, 600,000 rounds,
+  AES-256-GCM) and auto-locks after inactivity (default 5 minutes) or when the tab closes.
+
+**Live sources (Add a source).**
+- A Google Sheet (read through Google's CSV export) or an https link to a JSON file.
+- Always fetched fresh from the sheet or link when you open it, press **Refresh**, come back
+  to the tab, or reload the dashboard. Live data is never saved on this computer; edit it in
+  the sheet or JSON file and the dashboard shows the change.
+- They must use the template formats: the sheet's header row uses the template columns, the
+  JSON uses the template's `format` and `entries` fields. Direct CSV/Excel links are not used
+  as live sources; import those files instead.
+- Read-only. "Save to vault" copies an entry into the local vault.
+
+**Dashboard.** Sources list on the left (All loaded, Local vault, local sources, live sources),
+search by issuer, account, domain or notes (`/` to focus), live codes with a countdown line
+(TOTP) or **Next code** (HOTP), click to copy, QR to re-add an entry to a phone, edit and delete.
+
+**Import.** Pick JSON (this format, plain 2FAS and Aegis backups, otpauth URI lists),
+CSV/TSV or Excel `.xlsx`, then save into the vault or as a new local source.
+
+**Export.** Tick any mix of the local vault, local sources and live sources; they are merged
+into one JSON, CSV or Excel file without duplicates.
+
+**Templates.** JSON, CSV and Excel templates with demo rows (TOTP, TOTP with advanced options,
+HOTP), in the Import dialog and at the bottom of the sidebar. Fill one in and import it, or put
+it in Google Sheets / on a server and add it as a live source.
+
+**Open source.** MIT licensed. Issues and pull requests are welcome, see [Contributing](#contributing).
 
 ## Build
 
@@ -47,7 +70,7 @@ pnpm build:edge       # dist/edge/     + dist/junior-2fa-local-edge-v<version>.z
 pnpm build:firefox    # dist/firefox/  + dist/junior-2fa-local-firefox-v<version>.zip
 pnpm build:safari     # dist/safari/   + dist/junior-2fa-local-safari-v<version>.zip
 pnpm build:all        # all of the above
-pnpm test             # RFC 4226/6238 vectors, QR encoder, import/export, vault crypto
+pnpm test             # 19 tests: OTP RFC vectors, QR, import/export, xlsx, vault crypto, builds for all browsers
 pnpm css:watch        # rebuild Tailwind while editing src/
 ```
 
@@ -97,6 +120,18 @@ For a Google Sheet, use a header row. Recognised column names include
 `type`, `algorithm`, `digits`, `period`, `counter`, `domain`/`website`, `notes`,
 or a single `uri`/`otpauth` column.
 
+## Contributing
+
+Junior 2FA Local is open source and contributions are welcome: bug reports, ideas,
+translations and pull requests.
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, rules and the commit format.
+2. Pick something from [docs/tasks/index.md](docs/tasks/index.md) or open an issue first for bigger changes.
+3. Fork, branch, run `pnpm test` and `pnpm build:all`, then open a pull request.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as
+described in [SECURITY.md](SECURITY.md), not in public issues.
+
 ## AI / Agent docs
 
 - [AGENTS.md](AGENTS.md) — rules, commands and links for AI coding agents ([CLAUDE.md](CLAUDE.md) imports it).
@@ -104,7 +139,15 @@ or a single `uri`/`otpauth` column.
 - `.claude/skills/` — task-specific guides; tasks in [docs/tasks](docs/tasks/index.md), log in [docs/log](docs/log/index.md).
 - Build output (`dist/`, zips, compiled CSS) is git-ignored and never contains these files.
 
+## Third-party
+
+`.claude/skills/unslop/` is the "unslop" design skill by Damir Sokolovsky
+([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), CC BY 4.0,
+copied unchanged with its LICENSE. It is an agent design guide only and is not part of the
+extension builds.
+
 ## License
 
-MIT. The OTP, QR and ZIP code is written for this project. The idea and form fields
+[MIT](LICENSE): free to use, change and share, including in store builds, as long as the
+copyright notice stays. Contributions are accepted under the same license. The OTP, QR and ZIP code is written for this project. The idea and form fields
 follow Stefan Sundin's 2FA QR code generator (GPL-3.0), but no code from it is used.

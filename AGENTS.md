@@ -44,7 +44,7 @@ Allowed for agents: `pnpm test`, `pnpm css`, `pnpm build:*` (writes only to `dis
 - [docs/build-release.md](docs/build-release.md) — per-browser builds and stores
 
 ## Skills (`.claude/skills/`)
-project-safety · frontend · design-system · otp-qr · vault-crypto · remote-sources ·
+project-safety · frontend · design-system · unslop (third-party, CC BY 4.0) · otp-qr · vault-crypto · remote-sources ·
 import-export · build-release · run-local · testing · task-log-manage · commit
 
 ## Tracking

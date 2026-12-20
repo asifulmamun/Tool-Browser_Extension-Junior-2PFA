@@ -14,7 +14,7 @@
     "build:safari": "pnpm css && node scripts/build.mjs safari",
     "build:all": "pnpm css && node scripts/build.mjs chrome edge firefox safari",
     "build": "pnpm build:all",
-    "test": "node --test tests/*.test.mjs"
+    "test": "pnpm css && node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",

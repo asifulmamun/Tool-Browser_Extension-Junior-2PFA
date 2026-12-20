@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="styles/tailwind.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body class="h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body class="h-screen bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
 
 <!-- Setup / unlock -->
 <section id="lockScreen" class="flex h-full items-center justify-center p-6" hidden>
@@ -16,8 +16,8 @@
     <div class="flex items-center gap-3">
       <img src="icons/icon-48.png" alt="" class="h-10 w-10">
       <div>
-        <h1 class="text-xl font-bold">Junior 2FA Local</h1>
-        <p id="lockSubtitle" class="text-sm text-slate-500"></p>
+        <h1 class="text-xl font-semibold">Junior 2FA Local</h1>
+        <p id="lockSubtitle" class="text-sm text-neutral-500"></p>
       </div>
     </div>
     <div>
@@ -29,52 +29,62 @@
       <input id="pw2" type="password" class="input" autocomplete="new-password">
       <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">Your codes are encrypted with this password. If you forget it, the saved data can't be recovered, so keep an exported backup somewhere safe.</p>
     </div>
-    <p id="lockError" class="text-sm text-rose-600" hidden></p>
+    <p id="lockError" class="text-sm text-red-600" hidden></p>
     <button id="lockBtn" type="submit" class="btn-primary w-full justify-center py-2">Unlock</button>
   </form>
 </section>
 
 <!-- Main app -->
 <div id="app" class="flex h-full flex-col" hidden>
-  <header class="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+  <header class="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
     <div class="flex items-center gap-2 pr-2">
       <img src="icons/icon-32.png" alt="" class="h-7 w-7">
-      <span class="text-lg font-bold">Junior 2FA Local</span>
+      <span class="text-lg font-semibold">Junior 2FA Local</span>
     </div>
-    <input id="search" type="search" class="input max-w-md flex-1" placeholder="Search issuer, account, domain…  ( / )" autocomplete="off" spellcheck="false">
+    <input id="search" type="search" class="input max-w-md flex-1" placeholder="Search issuer, account or domain" title="Press / to search" autocomplete="off" spellcheck="false">
     <div class="ml-auto flex flex-wrap items-center gap-2">
-      <button id="btnNew" class="btn-primary">+ New / Generator</button>
+      <button id="btnNew" class="btn-primary">New entry</button>
       <button id="btnImport" class="btn">Import</button>
-      <button id="btnExportJson" class="btn" title="Download the selected source as JSON">Export JSON</button>
-      <button id="btnExportCsv" class="btn" title="Download the selected source as CSV for Excel or Google Sheets">Export CSV</button>
+      <button id="btnExport" class="btn">Export</button>
       <button id="btnSettings" class="btn">Settings</button>
       <button id="btnLock" class="btn">Lock</button>
-      <input id="importFile" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden>
+      <input id="importFile" type="file" hidden>
     </div>
   </header>
 
   <div class="flex min-h-0 flex-1">
     <!-- Sources -->
-    <aside class="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r border-slate-200 bg-slate-100/60 p-3 dark:border-slate-800 dark:bg-slate-900/40">
-      <p class="label px-1">Sources</p>
+    <aside class="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r border-neutral-200 bg-neutral-100/60 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
+      <p class="px-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">Sources</p>
       <nav id="sourceList" class="flex flex-col gap-1"></nav>
       <form id="addSourceForm" class="card mt-2 space-y-2 p-3">
         <p class="text-sm font-semibold">Add a source</p>
-        <input id="srcUrl" class="input" type="url" placeholder="Google Sheet or JSON/CSV link (https)" required>
+        <input id="srcUrl" class="input" type="url" placeholder="Google Sheet or JSON link (https)" required>
         <input id="srcName" class="input" placeholder="Name (optional)">
-        <p id="srcHint" class="text-xs text-slate-500"></p>
+        <p id="srcHint" class="text-xs text-neutral-500"></p>
         <button class="btn-primary w-full justify-center" type="submit">Add source</button>
         <p class="text-xs text-amber-700 dark:text-amber-400">Anyone who can open the link can read every secret in it. Prefer a private sheet you're signed in to, and never use a public link.</p>
       </form>
+      <div class="mt-auto space-y-1 px-1 pt-2 text-xs text-neutral-500 dark:text-neutral-400">
+        <p>Templates with the right columns</p>
+        <p class="flex gap-3">
+          <button class="link" data-template="json">JSON</button>
+          <button class="link" data-template="csv">CSV</button>
+          <button class="link" data-template="xlsx">Excel</button>
+        </p>
+      </div>
     </aside>
 
     <!-- List view -->
     <main id="listView" class="min-w-0 flex-1 overflow-y-auto p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h2 id="viewTitle" class="text-xl font-bold"></h2>
+        <h2 id="viewTitle" class="text-xl font-semibold"></h2>
         <span id="viewBadge" class="badge"></span>
-        <span id="viewCount" class="text-sm text-slate-500"></span>
-        <button id="btnRefresh" class="btn ml-auto" hidden>Refresh</button>
+        <span id="viewCount" class="text-sm text-neutral-500"></span>
+        <div class="ml-auto flex gap-2">
+          <button id="btnMergeCollection" class="btn" hidden>Merge into vault</button>
+          <button id="btnRefresh" class="btn" hidden title="Fetch the latest data from the sheet or JSON link">Refresh</button>
+        </div>
       </div>
       <p id="viewMessage" class="mb-4 text-sm" hidden></p>
       <div id="entryGrid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"></div>
@@ -85,7 +95,7 @@
       <div class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_340px]">
         <form id="genForm" class="card space-y-4" autocomplete="off">
           <div class="flex items-center gap-2">
-            <h2 id="genTitle" class="text-xl font-bold">New entry</h2>
+            <h2 id="genTitle" class="text-xl font-semibold">New entry</h2>
             <button type="button" id="genClose" class="btn ml-auto">Back to list</button>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
@@ -128,9 +138,9 @@
               <input id="gNotes" class="input" spellcheck="false">
             </div>
           </div>
-          <details id="gAdvanced" class="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+          <details id="gAdvanced" class="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
             <summary class="cursor-pointer text-sm font-semibold">Advanced options</summary>
-            <p class="mt-2 text-xs text-slate-500">Google Authenticator ignores these. Apps such as 2FAS, Aegis and Yubico Authenticator support them.</p>
+            <p class="mt-2 text-xs text-neutral-500">Google Authenticator ignores these. Apps such as 2FAS, Aegis and Yubico Authenticator support them.</p>
             <div class="mt-3 grid gap-4 sm:grid-cols-3">
               <div>
                 <label class="label" for="gAlgo">Algorithm</label>
@@ -150,7 +160,7 @@
             <label class="label" for="gUri">otpauth:// URI (paste one to fill the form)</label>
             <textarea id="gUri" rows="3" class="input font-mono text-xs" spellcheck="false" placeholder="otpauth://totp/Issuer:account?secret=..."></textarea>
           </div>
-          <p id="genError" class="text-sm text-rose-600" hidden></p>
+          <p id="genError" class="text-sm text-red-600" hidden></p>
           <div class="flex gap-2">
             <button id="genSave" type="submit" class="btn-primary">Save to vault</button>
             <button id="genReset" type="button" class="btn">Clear</button>
@@ -166,8 +176,8 @@
           </div>
           <div class="card">
             <p class="label">Preview</p>
-            <p id="genCode" class="font-mono text-3xl font-semibold tracking-widest text-indigo-600 dark:text-indigo-400">--- ---</p>
-            <p id="genPreviewLabel" class="text-sm text-slate-500">Issuer (account)</p>
+            <p id="genCode" class="font-mono text-3xl font-medium tabular-nums tracking-wider text-teal-700 dark:text-teal-300">--- ---</p>
+            <p id="genPreviewLabel" class="text-sm text-neutral-500">Issuer (account)</p>
           </div>
         </div>
       </div>
@@ -185,9 +195,9 @@
 </datalist>
 
 <!-- QR dialog -->
-<dialog id="qrDialog" class="m-auto w-full max-w-md rounded-2xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+<dialog id="qrDialog" class="dlg">
   <div class="mb-3 flex items-center">
-    <h3 id="qrTitle" class="truncate text-lg font-bold"></h3>
+    <h3 id="qrTitle" class="truncate text-lg font-semibold"></h3>
     <button id="qrClose" class="btn ml-auto">Close</button>
   </div>
   <p class="mb-3 text-xs text-amber-700 dark:text-amber-400">This QR code contains the secret. Scan it with your phone's authenticator app, and don't share or screenshot it.</p>
@@ -196,7 +206,7 @@
   <details class="mt-2">
     <summary class="cursor-pointer text-sm">Show secret and URI</summary>
     <p class="mt-2 break-all font-mono text-xs" id="qrSecret"></p>
-    <p class="mt-1 break-all font-mono text-xs text-slate-500" id="qrUri"></p>
+    <p class="mt-1 break-all font-mono text-xs text-neutral-500" id="qrUri"></p>
   </details>
   <div class="mt-3 flex gap-2">
     <button id="qrDownload" class="btn">Download PNG</button>
@@ -204,10 +214,76 @@
   </div>
 </dialog>
 
+<!-- Import dialog -->
+<dialog id="importDialog" class="dlg">
+  <div class="space-y-4">
+    <div class="flex items-center">
+      <h3 class="text-lg font-semibold">Import</h3>
+      <button class="btn ml-auto" data-close>Close</button>
+    </div>
+    <p class="text-sm text-neutral-600 dark:text-neutral-300">Imported entries are saved on this computer, encrypted with your master password. Duplicates are skipped.</p>
+    <fieldset class="space-y-1 text-sm">
+      <legend class="label">Save to</legend>
+      <label class="flex items-center gap-2"><input type="radio" name="importTarget" value="vault" checked> Local vault (merge)</label>
+      <label class="flex items-center gap-2"><input type="radio" name="importTarget" value="new"> New local source named after the file</label>
+    </fieldset>
+    <p class="label">File type</p>
+    <div class="grid grid-cols-3 gap-2">
+      <button class="choice" data-import="json"><span class="font-medium">JSON</span><span class="choice-sub">.json, 2FAS, Aegis</span></button>
+      <button class="choice" data-import="csv"><span class="font-medium">CSV</span><span class="choice-sub">.csv, .tsv, .txt</span></button>
+      <button class="choice" data-import="xlsx"><span class="font-medium">Excel</span><span class="choice-sub">.xlsx</span></button>
+    </div>
+    <div class="rounded-lg bg-neutral-100 p-3 text-sm dark:bg-neutral-800/60">
+      <p class="font-medium">Not sure about the format?</p>
+      <p class="mt-1 text-neutral-600 dark:text-neutral-300">Download a template, replace the demo rows with your own and import it.</p>
+      <p class="mt-2 flex gap-3">
+        <button class="link" data-template="json">JSON template</button>
+        <button class="link" data-template="csv">CSV template</button>
+        <button class="link" data-template="xlsx">Excel template</button>
+      </p>
+    </div>
+    <details class="text-sm text-neutral-600 dark:text-neutral-300">
+      <summary class="cursor-pointer font-medium text-neutral-900 dark:text-neutral-100">Use it as a live source instead</summary>
+      <ol class="mt-2 list-decimal space-y-1 pl-5">
+        <li>Google Sheet: download the CSV template, upload it to Google Drive and open it with Google Sheets. Keep the header row and fill in your rows.</li>
+        <li>Click Share. Either keep it private and stay signed in to Google in this browser, or set General access to "Anyone with the link" as Viewer. Then paste the sheet's link in "Add a source".</li>
+        <li>JSON: fill in the JSON template, keep its "format" and "entries" fields, put it on any https server and paste that link in "Add a source".</li>
+        <li>Direct CSV or Excel links are not used as live sources. Import those files here instead.</li>
+        <li>Live sources are read-only. Codes refresh on their own, TOTP every period and HOTP with Next code.</li>
+      </ol>
+      <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">A sheet or JSON file shared with "Anyone with the link" lets anyone who gets the link read every secret in it.</p>
+    </details>
+  </div>
+</dialog>
+
+<!-- Export dialog -->
+<dialog id="exportDialog" class="dlg">
+  <div class="space-y-4">
+    <div class="flex items-center">
+      <h3 class="text-lg font-semibold">Export</h3>
+      <button class="btn ml-auto" data-close>Close</button>
+    </div>
+    <fieldset class="space-y-2 text-sm">
+      <legend class="label">Sources to include</legend>
+      <div id="exportSources" class="max-h-56 space-y-1 overflow-y-auto"></div>
+      <p class="text-xs text-neutral-500 dark:text-neutral-400">Ticked sources are merged into one file and duplicates are removed. Live sources that aren't loaded yet are fetched first.</p>
+    </fieldset>
+    <div>
+      <p class="label">Format</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button class="choice" data-export="json"><span class="font-medium">JSON</span><span class="choice-sub">Backup, JSON source</span></button>
+        <button class="choice" data-export="csv"><span class="font-medium">CSV</span><span class="choice-sub">Google Sheets</span></button>
+        <button class="choice" data-export="xlsx"><span class="font-medium">Excel</span><span class="choice-sub">.xlsx</span></button>
+      </div>
+    </div>
+    <p class="text-xs text-amber-700 dark:text-amber-400">The file holds your secrets in plain text. Anyone who gets it can make your codes, so keep it somewhere safe.</p>
+  </div>
+</dialog>
+
 <!-- Settings dialog -->
-<dialog id="settingsDialog" class="m-auto w-full max-w-md rounded-2xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+<dialog id="settingsDialog" class="dlg">
   <form id="settingsForm" class="space-y-4">
-    <h3 class="text-lg font-bold">Settings</h3>
+    <h3 class="text-lg font-semibold">Settings</h3>
     <div>
       <label class="label" for="sAutoLock">Auto-lock after inactivity (minutes)</label>
       <input id="sAutoLock" type="number" min="1" max="240" class="input">
@@ -217,7 +293,7 @@
       <input id="sNewPw" type="password" class="input" placeholder="New password (leave empty to keep)" autocomplete="new-password">
       <input id="sNewPw2" type="password" class="input mt-2" placeholder="Repeat new password" autocomplete="new-password">
     </div>
-    <p id="settingsError" class="text-sm text-rose-600" hidden></p>
+    <p id="settingsError" class="text-sm text-red-600" hidden></p>
     <div class="flex gap-2">
       <button type="submit" class="btn-primary">Save</button>
       <button type="button" id="settingsCancel" class="btn">Cancel</button>
@@ -226,6 +302,6 @@
   </form>
 </dialog>
 
-<div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-opacity dark:bg-slate-100 dark:text-slate-900"></div>
+<div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -tranneutral-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-opacity dark:bg-neutral-100 dark:text-neutral-900"></div>
 </body>
 </html>

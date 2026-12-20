@@ -28,5 +28,22 @@ label `label|account|username|user|email|login`; secret `secret|secretkey|key|se
 type `tokentype|type|otptype|kind`; algorithm `algorithm|algo|hash`; digits `digits|length`;
 period `period|interval|step`; domain `domain|website|site|url`; notes `notes|note|comment`.
 
+## Live sources (`parseRemote`)
+Stricter than imports, so a shared sheet or file always matches the templates:
+- Google Sheet: read through Google's CSV export; the header row must use the template columns
+  (`type, issuer, label, secret, algorithm, digits, period, counter, domain, notes, uri`), at least `secret` or `uri`.
+- JSON link: must be `{ "format": "2fa-vault", "entries": [...] }` (Export or the JSON template).
+- Direct `.csv/.tsv/.txt/.xls(x)` links are rejected; import those files locally.
+- A sheet can be private (browser signed in to Google) or shared as "Anyone with the link" (anyone with the link can read the secrets).
+
+## Excel (`src/js/xlsx.js`)
+`writeXlsx(toRows(entries))` writes one sheet with the same columns as CSV (inline strings, stored zip).
+`readXlsx` reads the first sheet (shared or inline strings, stored or deflated parts, sparse cells) and
+`parseRows` maps it like CSV. Needs `DecompressionStream` (Chrome 80+, Firefox 113+, Safari 16.4+).
+
+## Templates
+`DEMO_ENTRIES` in `src/js/entries.js` (3 rows: TOTP, TOTP SHA256/8 digits/60 s, HOTP) is exported as
+`junior-2fa-template.json|csv|xlsx` from the Import dialog and the sidebar.
+
 ## CSV export (`toCsv`)
 Columns: `type,issuer,label,secret,algorithm,digits,period,counter,domain,notes,uri`, UTF-8 with BOM, CRLF.

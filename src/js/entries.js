@@ -166,7 +166,12 @@ export function parseCsv(text) {
 }
 
 export function csvToObjects(text) {
-  const rows = parseCsv(text);
+  return rowsToObjects(parseCsv(text));
+}
+
+/** Header row + data rows (from CSV or Excel) -> objects keyed by header. */
+export function rowsToObjects(rows) {
+  rows = rows.map(r => r.map(v => String(v ?? ''))).filter(r => r.some(v => v.trim() !== ''));
   if (!rows.length) return [];
   const header = rows[0].map(h => h.trim());
   const looksLikeHeader = header.some(h => /^(secret|key|uri|otpauth|issuer|label|name|account)$/i.test(h.replace(/[\s_-]/g, '')));
@@ -177,7 +182,7 @@ export function csvToObjects(text) {
   return rows.slice(1).map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));
 }
 
-const CSV_COLS = ['type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes', 'uri'];
+export const CSV_COLS = ['type', 'issuer', 'label', 'secret', 'algorithm', 'digits', 'period', 'counter', 'domain', 'notes', 'uri'];
 
 export function toCsv(entries) {
   const esc = v => {
@@ -187,6 +192,62 @@ export function toCsv(entries) {
   const lines = [CSV_COLS.join(',')];
   for (const e of entries) lines.push(CSV_COLS.map(c => esc(c === 'uri' ? buildOtpauth(e) : e[c])).join(','));
   return '\uFEFF' + lines.join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
+}
+
+/** Same columns as CSV, for Excel export. */
+export function toRows(entries) {
+  return [CSV_COLS, ...entries.map(e => CSV_COLS.map(c => (c === 'uri' ? buildOtpauth(e) : e[c] ?? '')))];
+}
+
+/** Normalize already-split rows (e.g. from an .xlsx file). */
+export function parseRows(rows) {
+  const entries = [];
+  let skipped = 0;
+  for (const it of rowsToObjects(rows)) {
+    const e = normalizeEntry(it);
+    if (e) entries.push(e); else skipped++;
+  }
+  return { kind: 'xlsx', entries, skipped };
+}
+
+/** Sample entries for the downloadable templates. The secret is the well-known demo key. */
+export const DEMO_ENTRIES = [
+  { type: 'totp', issuer: 'Example', label: 'you@example.com', secret: 'JBSWY3DPEHPK3PXP', algorithm: 'SHA1', digits: 6, period: 30, counter: 0, domain: 'example.com', notes: 'Demo TOTP row, replace with your own' },
+  { type: 'totp', issuer: 'Example Bank', label: 'customer-1001', secret: 'KRSXG5CTMVRXEZLUKN2XAZLSKNSWC4TF', algorithm: 'SHA256', digits: 8, period: 60, counter: 0, domain: 'bank.example', notes: 'Demo with advanced options' },
+  { type: 'hotp', issuer: 'Example VPN', label: 'admin', secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30, counter: 0, domain: 'vpn.example', notes: 'Demo counter-based (HOTP) row' },
+];
+
+/**
+ * Strict parser for live sources. Only the template formats are accepted:
+ * - JSON: { "format": "2fa-vault", "entries": [...] } as written by Export / the JSON template
+ * - Google Sheet (CSV export): a header row using the template column names
+ */
+export function parseRemote(text, sourceType) {
+  const t = String(text || '').replace(/^\uFEFF/, '').trim();
+  if (sourceType === 'sheet') {
+    const rows = parseCsv(t);
+    const header = (rows[0] || []).map(h => h.trim().toLowerCase());
+    const unknown = header.filter(h => h && !CSV_COLS.includes(h));
+    if (!header.includes('secret') && !header.includes('uri')) {
+      throw new Error('The sheet must use the template columns (type, issuer, label, secret, …). Download the CSV template and copy its header row.');
+    }
+    const r = parseRows(rows);
+    return { ...r, kind: 'sheet', ignoredColumns: unknown };
+  }
+  let j;
+  try { j = JSON.parse(t); } catch {
+    throw new Error('This link is not JSON. Live links must be a Google Sheet or a JSON file in the template format. Import CSV files locally instead.');
+  }
+  if (!j || j.format !== EXPORT_FORMAT || !Array.isArray(j.entries)) {
+    throw new Error('This JSON is not in the template format. Download the JSON template or use Export, and keep its "format" and "entries" fields.');
+  }
+  const entries = [];
+  let skipped = 0;
+  for (const it of j.entries) {
+    const e = normalizeEntry(it);
+    if (e) entries.push(e); else skipped++;
+  }
+  return { kind: 'json', entries, skipped };
 }
 
 export function toExportJson(entries) {

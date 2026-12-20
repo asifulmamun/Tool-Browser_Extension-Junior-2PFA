@@ -38,7 +38,9 @@ export async function vaultExists() { return !!(await storage.get(STORE_KEY)); }
 export class Vault {
   constructor(key, record, data) { this.key = key; this.record = record; this.data = data; }
 
-  static emptyData() { return { entries: [], sources: [] }; }
+  // entries[].collection: undefined = main vault, otherwise the id of a local collection.
+  // sources[]: live links only (their data is never stored).
+  static emptyData() { return { entries: [], collections: [], sources: [] }; }
 
   static async create(password) {
     const salt = crypto.getRandomValues(new Uint8Array(16));

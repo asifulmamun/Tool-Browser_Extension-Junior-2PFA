@@ -1,5 +1,5 @@
 // Remote, read-only sources: external JSON/CSV URLs and Google Sheets.
-import { parseAny } from './entries.js';
+import { parseRemote } from './entries.js';
 
 const ext = globalThis.browser ?? globalThis.chrome;
 
@@ -22,6 +22,9 @@ export function analyzeUrl(input) {
       credentials: 'include', // lets a private sheet work when the browser is signed in to Google
       defaultName: 'Google Sheet',
     };
+  }
+  if (/\.(csv|tsv|txt|xlsx?)$/i.test(url.pathname)) {
+    throw new Error('Direct CSV or Excel links are not supported. Put the file in Google Sheets and add the sheet link, or use Import for a local copy.');
   }
   return {
     type: 'url', url: url.href, fetchUrl: url.href,
@@ -54,9 +57,9 @@ export async function loadSource(src) {
       ? 'Google returned a sign-in page. Sign in to Google in this browser with an account that can open the sheet.'
       : 'The link returned a web page, not JSON or CSV.');
   }
-  const parsed = parseAny(text);
+  const parsed = parseRemote(text, info.type);
   parsed.entries.forEach((e, i) => { e.id = `${src.id}:${i}`; e.readOnly = true; });
-  return { ...parsed, kind: info.type === 'sheet' ? 'sheet' : parsed.kind };
+  return parsed;
 }
 
-export const KIND_LABEL = { sheet: 'Google Sheet', json: 'JSON', csv: 'CSV', text: 'Text', url: 'Link' };
+export const KIND_LABEL = { sheet: 'Google Sheet', json: 'JSON', csv: 'CSV', xlsx: 'Excel', text: 'Text', url: 'Link' };
