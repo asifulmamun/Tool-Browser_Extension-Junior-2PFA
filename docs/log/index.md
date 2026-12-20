@@ -1,0 +1,8 @@
+# Work log
+
+| Date | Entry |
+|---|---|
+| 2026-12-20 | [Agentic setup](2026-12-20-agentic-setup.md) |
+| 2026-12-20 | [Initial build (as 2FA Vault)](2026-12-20-initial-build.md) |
+
+Archive: none yet (move oldest to `archive/` after 20 entries).

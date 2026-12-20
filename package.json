@@ -1,0 +1,32 @@
+{
+  "name": "junior-2fa-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first 2FA (TOTP/HOTP) manager browser extension with QR generator and JSON/Google Sheets sources.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "css": "tailwindcss -i ./src/styles/input.css -o ./src/styles/tailwind.css --minify",
+    "css:watch": "tailwindcss -i ./src/styles/input.css -o ./src/styles/tailwind.css --watch",
+    "build:chrome": "pnpm css && node scripts/build.mjs chrome",
+    "build:edge": "pnpm css && node scripts/build.mjs edge",
+    "build:firefox": "pnpm css && node scripts/build.mjs firefox",
+    "build:safari": "pnpm css && node scripts/build.mjs safari",
+    "build:all": "pnpm css && node scripts/build.mjs chrome edge firefox safari",
+    "build": "pnpm build:all",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "@parcel/watcher"
+    ]
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.2"
+  }
+}

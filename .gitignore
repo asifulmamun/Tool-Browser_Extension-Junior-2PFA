@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build output: never tracked (rebuild with pnpm build:*)
+dist/
+*.zip
+*.crx
+*.xpi
+src/styles/tailwind.css
+
+# Safari Xcode project created by safari-web-extension-converter
+/Junior 2FA Local/
+
+# Local / OS
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

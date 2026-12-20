@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Junior 2FA Local</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="styles/tailwind.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+
+<!-- Setup / unlock -->
+<section id="lockScreen" class="flex h-full items-center justify-center p-6" hidden>
+  <form id="lockForm" class="card w-full max-w-sm space-y-4">
+    <div class="flex items-center gap-3">
+      <img src="icons/icon-48.png" alt="" class="h-10 w-10">
+      <div>
+        <h1 class="text-xl font-bold">Junior 2FA Local</h1>
+        <p id="lockSubtitle" class="text-sm text-slate-500"></p>
+      </div>
+    </div>
+    <div>
+      <label class="label" for="pw1">Master password</label>
+      <input id="pw1" type="password" class="input" autocomplete="current-password" required minlength="8">
+    </div>
+    <div id="pw2Wrap" hidden>
+      <label class="label" for="pw2">Repeat password</label>
+      <input id="pw2" type="password" class="input" autocomplete="new-password">
+      <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">Your codes are encrypted with this password. If you forget it, the saved data can't be recovered, so keep an exported backup somewhere safe.</p>
+    </div>
+    <p id="lockError" class="text-sm text-rose-600" hidden></p>
+    <button id="lockBtn" type="submit" class="btn-primary w-full justify-center py-2">Unlock</button>
+  </form>
+</section>
+
+<!-- Main app -->
+<div id="app" class="flex h-full flex-col" hidden>
+  <header class="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex items-center gap-2 pr-2">
+      <img src="icons/icon-32.png" alt="" class="h-7 w-7">
+      <span class="text-lg font-bold">Junior 2FA Local</span>
+    </div>
+    <input id="search" type="search" class="input max-w-md flex-1" placeholder="Search issuer, account, domain…  ( / )" autocomplete="off" spellcheck="false">
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <button id="btnNew" class="btn-primary">+ New / Generator</button>
+      <button id="btnImport" class="btn">Import</button>
+      <button id="btnExportJson" class="btn" title="Download the selected source as JSON">Export JSON</button>
+      <button id="btnExportCsv" class="btn" title="Download the selected source as CSV for Excel or Google Sheets">Export CSV</button>
+      <button id="btnSettings" class="btn">Settings</button>
+      <button id="btnLock" class="btn">Lock</button>
+      <input id="importFile" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden>
+    </div>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+    <!-- Sources -->
+    <aside class="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r border-slate-200 bg-slate-100/60 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+      <p class="label px-1">Sources</p>
+      <nav id="sourceList" class="flex flex-col gap-1"></nav>
+      <form id="addSourceForm" class="card mt-2 space-y-2 p-3">
+        <p class="text-sm font-semibold">Add a source</p>
+        <input id="srcUrl" class="input" type="url" placeholder="Google Sheet or JSON/CSV link (https)" required>
+        <input id="srcName" class="input" placeholder="Name (optional)">
+        <p id="srcHint" class="text-xs text-slate-500"></p>
+        <button class="btn-primary w-full justify-center" type="submit">Add source</button>
+        <p class="text-xs text-amber-700 dark:text-amber-400">Anyone who can open the link can read every secret in it. Prefer a private sheet you're signed in to, and never use a public link.</p>
+      </form>
+    </aside>
+
+    <!-- List view -->
+    <main id="listView" class="min-w-0 flex-1 overflow-y-auto p-5">
+      <div class="mb-4 flex flex-wrap items-center gap-3">
+        <h2 id="viewTitle" class="text-xl font-bold"></h2>
+        <span id="viewBadge" class="badge"></span>
+        <span id="viewCount" class="text-sm text-slate-500"></span>
+        <button id="btnRefresh" class="btn ml-auto" hidden>Refresh</button>
+      </div>
+      <p id="viewMessage" class="mb-4 text-sm" hidden></p>
+      <div id="entryGrid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"></div>
+    </main>
+
+    <!-- Generator / editor view -->
+    <main id="genView" class="min-w-0 flex-1 overflow-y-auto p-5" hidden>
+      <div class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_340px]">
+        <form id="genForm" class="card space-y-4" autocomplete="off">
+          <div class="flex items-center gap-2">
+            <h2 id="genTitle" class="text-xl font-bold">New entry</h2>
+            <button type="button" id="genClose" class="btn ml-auto">Back to list</button>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="gType">Type</label>
+              <select id="gType" class="input">
+                <option value="totp">Time based (TOTP)</option>
+                <option value="hotp">Counter based (HOTP)</option>
+              </select>
+            </div>
+            <div id="gCounterWrap" hidden>
+              <label class="label" for="gCounter">Counter</label>
+              <input id="gCounter" class="input" inputmode="numeric" pattern="\d+" placeholder="0">
+            </div>
+          </div>
+          <div>
+            <label class="label" for="gSecret">Secret (Base32) — required</label>
+            <div class="flex gap-2">
+              <input id="gSecret" class="input font-mono" spellcheck="false" placeholder="JBSWY3DPEHPK3PXP">
+              <button type="button" id="gRandom" class="btn shrink-0" title="Generate a random 160-bit secret">Random</button>
+            </div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="gLabel">Account / label — required</label>
+              <input id="gLabel" class="input" spellcheck="false" placeholder="you@example.com">
+            </div>
+            <div>
+              <label class="label" for="gIssuer">Issuer</label>
+              <input id="gIssuer" class="input" list="issuers" spellcheck="false" placeholder="GitHub">
+            </div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="gDomain">Domain (for search)</label>
+              <input id="gDomain" class="input" spellcheck="false" placeholder="github.com">
+            </div>
+            <div>
+              <label class="label" for="gNotes">Notes</label>
+              <input id="gNotes" class="input" spellcheck="false">
+            </div>
+          </div>
+          <details id="gAdvanced" class="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <summary class="cursor-pointer text-sm font-semibold">Advanced options</summary>
+            <p class="mt-2 text-xs text-slate-500">Google Authenticator ignores these. Apps such as 2FAS, Aegis and Yubico Authenticator support them.</p>
+            <div class="mt-3 grid gap-4 sm:grid-cols-3">
+              <div>
+                <label class="label" for="gAlgo">Algorithm</label>
+                <select id="gAlgo" class="input"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select>
+              </div>
+              <div>
+                <label class="label" for="gDigits">Digits</label>
+                <select id="gDigits" class="input"><option>6</option><option>7</option><option>8</option></select>
+              </div>
+              <div id="gPeriodWrap">
+                <label class="label" for="gPeriod">Period (s)</label>
+                <input id="gPeriod" class="input" inputmode="numeric" pattern="\d+" placeholder="30">
+              </div>
+            </div>
+          </details>
+          <div>
+            <label class="label" for="gUri">otpauth:// URI (paste one to fill the form)</label>
+            <textarea id="gUri" rows="3" class="input font-mono text-xs" spellcheck="false" placeholder="otpauth://totp/Issuer:account?secret=..."></textarea>
+          </div>
+          <p id="genError" class="text-sm text-rose-600" hidden></p>
+          <div class="flex gap-2">
+            <button id="genSave" type="submit" class="btn-primary">Save to vault</button>
+            <button id="genReset" type="button" class="btn">Clear</button>
+          </div>
+        </form>
+
+        <div class="space-y-4">
+          <div class="card text-center">
+            <canvas id="genQr" class="mx-auto rounded" width="240" height="240"></canvas>
+            <label class="label mt-3" for="genSize">QR size</label>
+            <input id="genSize" type="range" min="120" max="480" value="240" class="w-full">
+            <button id="genDownload" type="button" class="btn mt-2">Download PNG</button>
+          </div>
+          <div class="card">
+            <p class="label">Preview</p>
+            <p id="genCode" class="font-mono text-3xl font-semibold tracking-widest text-indigo-600 dark:text-indigo-400">--- ---</p>
+            <p id="genPreviewLabel" class="text-sm text-slate-500">Issuer (account)</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<datalist id="issuers">
+  <option>Amazon</option><option>Apple</option><option>AWS</option><option>Binance</option><option>Cloudflare</option>
+  <option>Coinbase</option><option>Discord</option><option>Dropbox</option><option>Facebook</option><option>GitHub</option>
+  <option>GitLab</option><option>Google</option><option>Instagram</option><option>LinkedIn</option><option>Microsoft</option>
+  <option>Namecheap</option><option>Okta</option><option>PayPal</option><option>Proton</option><option>Reddit</option>
+  <option>Salesforce</option><option>Shopify</option><option>Slack</option><option>Stripe</option><option>Twitch</option>
+  <option>X</option><option>Yahoo</option><option>Zoho</option>
+</datalist>
+
+<!-- QR dialog -->
+<dialog id="qrDialog" class="m-auto w-full max-w-md rounded-2xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+  <div class="mb-3 flex items-center">
+    <h3 id="qrTitle" class="truncate text-lg font-bold"></h3>
+    <button id="qrClose" class="btn ml-auto">Close</button>
+  </div>
+  <p class="mb-3 text-xs text-amber-700 dark:text-amber-400">This QR code contains the secret. Scan it with your phone's authenticator app, and don't share or screenshot it.</p>
+  <canvas id="qrCanvas" class="mx-auto rounded"></canvas>
+  <input id="qrSize" type="range" min="160" max="520" value="300" class="mt-3 w-full">
+  <details class="mt-2">
+    <summary class="cursor-pointer text-sm">Show secret and URI</summary>
+    <p class="mt-2 break-all font-mono text-xs" id="qrSecret"></p>
+    <p class="mt-1 break-all font-mono text-xs text-slate-500" id="qrUri"></p>
+  </details>
+  <div class="mt-3 flex gap-2">
+    <button id="qrDownload" class="btn">Download PNG</button>
+    <button id="qrCopyUri" class="btn">Copy URI</button>
+  </div>
+</dialog>
+
+<!-- Settings dialog -->
+<dialog id="settingsDialog" class="m-auto w-full max-w-md rounded-2xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+  <form id="settingsForm" class="space-y-4">
+    <h3 class="text-lg font-bold">Settings</h3>
+    <div>
+      <label class="label" for="sAutoLock">Auto-lock after inactivity (minutes)</label>
+      <input id="sAutoLock" type="number" min="1" max="240" class="input">
+    </div>
+    <div>
+      <label class="label" for="sNewPw">Change master password</label>
+      <input id="sNewPw" type="password" class="input" placeholder="New password (leave empty to keep)" autocomplete="new-password">
+      <input id="sNewPw2" type="password" class="input mt-2" placeholder="Repeat new password" autocomplete="new-password">
+    </div>
+    <p id="settingsError" class="text-sm text-rose-600" hidden></p>
+    <div class="flex gap-2">
+      <button type="submit" class="btn-primary">Save</button>
+      <button type="button" id="settingsCancel" class="btn">Cancel</button>
+      <button type="button" id="btnWipe" class="btn-danger ml-auto">Delete all data</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-opacity dark:bg-slate-100 dark:text-slate-900"></div>
+</body>
+</html>
